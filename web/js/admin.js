@@ -6,7 +6,7 @@
   function S() { return app.S; }
 
   var adm = { filter: 'semua', inbox: null, inboxTab: 'soalan', users: null, orphans: null, ftab: 'ms', loadingInbox: false, loadingUsers: false };
-  var VERSION = '1.2.0';
+  var VERSION = '1.3.0';
 
   function langComplete(tu, lang) {
     if (!String(tu['tajuk_' + lang] || '').trim()) return false;
@@ -668,7 +668,7 @@
     if (!pend.length) h += '<p class="muted">' + esc(t('reqadm.none')) + '</p>';
     else h += '<ul class="plain reqs">' + pend.map(function (r) {
       return '<li data-req="' + esc(r.id) + '"><div class="grow"><b>' + esc(r.nama || r.emel.split('@')[0]) + '</b> <span class="muted u-mail">' + esc(r.emel) + '</span>' +
-        '<p class="req-roles">' + roleChip(r.peranan_semasa || 'pengawal') + ' <span aria-hidden="true">→</span><span class="vh">' + esc(t('reqadm.to')) + '</span> ' + roleChip(r.peranan) + '</p>' +
+        '<p class="req-roles">' + roleChip(r.peranan_semasa || 'staf') + ' <span aria-hidden="true">→</span><span class="vh">' + esc(t('reqadm.to')) + '</span> ' + roleChip(r.peranan) + '</p>' +
         (r.sebab ? '<p class="req-why">“' + esc(r.sebab) + '”</p>' : '') +
         '<span class="muted">' + esc(t('reqadm.sent', { date: U.fmtDate(r.dicipta, I.lang) })) + '</span></div>' +
         '<div class="btn-row"><button type="button" class="btn ok" data-act="req-decide" data-id="' + esc(r.id) + '" data-s="diluluskan">' + svg('check') + esc(t('reqadm.approve')) + '</button>' +
@@ -697,7 +697,7 @@
         Object.assign(r, row);
         if (approve) {
           var u = (adm.users || []).filter(function (x) { return x.id === r.user_id; })[0];
-          var rank = { pengawal: 0, staf: 1, editor: 2, admin: 3 };
+          var rank = { staf: 1, editor: 2, admin: 3 };
           if (u && (rank[u.peranan] || 0) < rank[r.peranan]) {
             u.peranan = r.peranan;
             // The re-render keeps form values as they were; update this one so it shows the new role.
@@ -723,7 +723,7 @@
       return '<li class="box"><div class="grow"><b>' + esc(u.nama || u.emel.split('@')[0]) + (self ? ' <span class="muted">(' + esc(t('users.you')) + ')</span>' : '') + '</b>' +
         '<span class="muted u-mail">' + esc(u.emel) + '</span>' + (u.dicipta ? '<span class="muted">' + esc(t('users.joined', { date: U.fmtDate(u.dicipta, I.lang) })) + '</span>' : '') + '</div>' +
         '<label class="vh" for="role-' + esc(u.id) + '">' + esc(t('users.role')) + '</label>' +
-        '<select id="role-' + esc(u.id) + '" data-role-for="' + esc(u.id) + '">' + ['pengawal', 'staf', 'editor', 'admin'].map(function (r) {
+        '<select id="role-' + esc(u.id) + '" data-role-for="' + esc(u.id) + '">' + ['staf', 'editor', 'admin'].map(function (r) {
           return '<option value="' + r + '"' + (u.peranan === r ? ' selected' : '') + '>' + esc(t('role.' + r)) + '</option>';
         }).join('') + '</select></li>';
     }).join('') + '</ul><p class="note-box">' + svg('info') + esc(t('users.note')) + '</p>';

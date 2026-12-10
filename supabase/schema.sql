@@ -14,7 +14,7 @@ create table if not exists public.profiles (
   id            uuid primary key references auth.users (id) on delete cascade,
   emel          text not null default '',
   nama          text not null default '' check (char_length(nama) <= 80),
-  peranan       text not null default 'pengawal' check (peranan in ('admin', 'editor', 'staf', 'pengawal')),
+  peranan       text not null default 'staf' check (peranan in ('admin', 'editor', 'staf')),
   bahasa        text not null default 'ms' check (bahasa in ('ms', 'en')),
   dicipta       timestamptz not null default now(),
   dikemas_kini  timestamptz not null default now()
@@ -58,10 +58,12 @@ create table if not exists public.tutorial (
   dikemas_kini   timestamptz not null default now()
 );
 -- Kemas kini untuk projek sedia ada (selamat dijalankan semula):
--- peranan 'pengawal' (lalai untuk pendaftaran baharu) dan tutorial untuk staf sahaja.
+-- peranan 'pengawal' dibuang: pengguna pengawal sedia ada menjadi staf, dan pendaftaran baharu menjadi staf.
+-- Tutorial 'staf sahaja' kini bermaksud: hanya untuk pengguna yang log masuk.
 alter table public.profiles drop constraint if exists profiles_peranan_check;
-alter table public.profiles add constraint profiles_peranan_check check (peranan in ('admin', 'editor', 'staf', 'pengawal'));
-alter table public.profiles alter column peranan set default 'pengawal';
+update public.profiles set peranan = 'staf' where peranan not in ('admin', 'editor', 'staf');
+alter table public.profiles add constraint profiles_peranan_check check (peranan in ('admin', 'editor', 'staf'));
+alter table public.profiles alter column peranan set default 'staf';
 alter table public.tutorial add column if not exists audiens text not null default 'semua';
 alter table public.tutorial drop constraint if exists tutorial_audiens_check;
 alter table public.tutorial add constraint tutorial_audiens_check check (audiens in ('semua', 'staf'));
@@ -147,7 +149,7 @@ create table if not exists public.laporan (
   dikemas_kini  timestamptz not null default now()
 );
 
--- Permohonan peranan: pengguna minta menjadi staf, editor atau admin; admin meluluskan atau menolak.
+-- Permohonan peranan: pengguna minta menjadi editor atau admin; admin meluluskan atau menolak.
 create table if not exists public.permohonan_peranan (
   id              uuid primary key default gen_random_uuid(),
   user_id         uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -164,6 +166,8 @@ create table if not exists public.permohonan_peranan (
 -- Seorang pengguna hanya boleh ada satu permohonan yang menunggu pada satu masa.
 create unique index if not exists permohonan_satu_menunggu on public.permohonan_peranan (user_id) where status = 'baru';
 create index if not exists permohonan_status_idx on public.permohonan_peranan (status, dicipta);
+-- Semua pengguna kini sekurang-kurangnya staf, jadi permohonan menjadi staf yang masih menunggu tidak diperlukan lagi.
+delete from public.permohonan_peranan where status = 'baru' and peranan = 'staf';
 
 -- ---------------------------------------------------------------------
 -- 2. FUNGSI PEMBANTU (semak peranan tanpa terkena RLS)
@@ -183,7 +187,7 @@ create or replace function public.ialah_penyunting()
 returns boolean language sql stable security definer set search_path = ''
 as $$ select public.peranan_saya() in ('admin', 'editor'); $$;
 
--- Boleh lihat tutorial 'staf sahaja': staf, editor dan admin (bukan pengawal atau tetamu)
+-- Boleh lihat tutorial 'staf sahaja': staf, editor dan admin (iaitu semua yang log masuk, bukan tetamu)
 create or replace function public.ialah_staf()
 returns boolean language sql stable security definer set search_path = ''
 as $$ select public.peranan_saya() in ('admin', 'editor', 'staf'); $$;
@@ -191,7 +195,7 @@ as $$ select public.peranan_saya() in ('admin', 'editor', 'staf'); $$;
 -- Tahap peranan untuk perbandingan (lebih tinggi = lebih banyak kuasa)
 create or replace function public.tahap_peranan(p text)
 returns integer language sql immutable set search_path = ''
-as $$ select case p when 'admin' then 3 when 'editor' then 2 when 'staf' then 1 when 'pengawal' then 0 else -1 end; $$;
+as $$ select case p when 'admin' then 3 when 'editor' then 2 when 'staf' then 1 else 0 end; $$;
 
 create or replace function public.wajib_log_masuk()
 returns boolean language sql stable security definer set search_path = ''

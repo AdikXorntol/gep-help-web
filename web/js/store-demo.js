@@ -17,7 +17,7 @@
     admin: { id: 'd0000000-0000-4000-8000-00000000000a', emel: 'admin@demo.gep', nama: 'Aina (Admin)', peranan: 'admin', bahasa: '' },
     editor: { id: 'd0000000-0000-4000-8000-00000000000e', emel: 'editor@demo.gep', nama: 'Hafiz (Editor)', peranan: 'editor', bahasa: '' },
     staf: { id: 'd0000000-0000-4000-8000-00000000000s', emel: 'staf@demo.gep', nama: 'Kumar (Staf)', peranan: 'staf', bahasa: '' },
-    pengawal: { id: 'd0000000-0000-4000-8000-00000000000b', emel: 'pengawal@demo.gep', nama: 'Ali (Pengawal)', peranan: 'pengawal', bahasa: '' }
+    ali: { id: 'd0000000-0000-4000-8000-00000000000b', emel: 'ali@demo.gep', nama: 'Ali (Staf)', peranan: 'staf', bahasa: '' }
   };
 
   function seed() {
@@ -29,7 +29,7 @@
         { id: P.lite, kod: 'LITE', nama_ms: 'GEP LITE', nama_en: 'GEP LITE', keterangan_ms: 'Versi ringan untuk daftar masuk dengan cepat.', keterangan_en: 'A lighter version for quick check-ins.', warna: '#2E9A63', susunan: 3 }
       ],
       tutorial: [], langkah: [], nota: [], kegemaran: [], ditonton: [], soalan: [], cadangan: [], laporan: [], permohonan: [],
-      profiles: [clone(USERS.admin), clone(USERS.editor), clone(USERS.staf), clone(USERS.pengawal)].map(function (u, i) { u.dicipta = daysAgo(90 - i * 20); return u; })
+      profiles: [clone(USERS.admin), clone(USERS.editor), clone(USERS.staf), clone(USERS.ali)].map(function (u, i) { u.dicipta = daysAgo(90 - i * 20); return u; })
     };
     function tut(id, prod, n, ms, en, sms, sen, status, opts) {
       opts = opts || {};
@@ -84,8 +84,8 @@
     db.cadangan.push({ id: U.uid(), user_id: USERS.staf.id, nama: 'Kumar (Staf)', produk_id: P.ops, tajuk: 'Cara eksport laporan ke PDF', butiran: 'Penyelia selalu tanya.', status: 'baru', dicipta: daysAgo(3), dikemas_kini: daysAgo(3) });
     db.laporan.push({ id: U.uid(), user_id: USERS.staf.id, nama: 'Kumar (Staf)', tutorial_id: T.app1, jenis: 'gambar', butiran: 'Gambar langkah 2 nampak lama.', status: 'baru', dicipta: daysAgo(1), dikemas_kini: daysAgo(1) });
     db.kegemaran.push({ user_id: USERS.staf.id, tutorial_id: T.lite1, dicipta: daysAgo(5) });
-    db.permohonan.push({ id: U.uid(), user_id: USERS.pengawal.id, nama: USERS.pengawal.nama, emel: USERS.pengawal.emel, peranan_semasa: 'pengawal', peranan: 'staf',
-      sebab: 'Saya penyelia syif malam di tapak Bangsar.', status: 'baru', diproses_pada: null, dicipta: daysAgo(1) });
+    db.permohonan.push({ id: U.uid(), user_id: USERS.ali.id, nama: USERS.ali.nama, emel: USERS.ali.emel, peranan_semasa: 'staf', peranan: 'editor',
+      sebab: 'Saya nak bantu tulis tutorial untuk tapak Bangsar.', status: 'baru', diproses_pada: null, dicipta: daysAgo(1) });
     return db;
   }
 
@@ -119,7 +119,7 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('auth-email');
       if (!password) return fail('auth-wrong');
       var known = db.profiles.filter(function (p) { return p.emel === email; })[0];
-      login(known || { id: U.uid(), emel: email, nama: email.split('@')[0], peranan: 'pengawal', bahasa: '' });
+      login(known || { id: U.uid(), emel: email, nama: email.split('@')[0], peranan: 'staf', bahasa: '' });
       return later(true);
     };
     S.signUp = function (email, password, nama, bahasa) {
@@ -127,7 +127,7 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('auth-email');
       if (String(password || '').length < 6) return fail('auth-weak');
       if (db.profiles.some(function (p) { return p.emel === email; })) return fail('auth-exists');
-      login({ id: U.uid(), emel: email, nama: nama || '', peranan: 'pengawal', bahasa: bahasa || 'ms' });
+      login({ id: U.uid(), emel: email, nama: nama || '', peranan: 'staf', bahasa: bahasa || 'ms' });
       return later({ needConfirm: false });
     };
     S.signOut = function () { S.me = null; emit('signed-out'); return later(true); };
@@ -377,8 +377,8 @@
       return later(p);
     };
 
-    var RANK = { pengawal: 0, staf: 1, editor: 2, admin: 3 };
-    function rank(r) { return r in RANK ? RANK[r] : -1; }
+    var RANK = { staf: 1, editor: 2, admin: 3 };
+    function rank(r) { return r in RANK ? RANK[r] : 0; }
     function byNewest(a, b) { return String(b.dicipta).localeCompare(String(a.dicipta)); }
     S.refreshMe = function () {
       if (!S.me) return later(null);

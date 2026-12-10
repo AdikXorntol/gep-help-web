@@ -20,7 +20,7 @@
   function role() { return me() ? me().peranan : 'tetamu'; }
   function isAdmin() { return role() === 'admin'; }
   function isEditor() { return role() === 'admin' || role() === 'editor'; }
-  // Staf, editor dan admin boleh lihat tutorial 'staf sahaja'; pengawal dan tetamu tidak.
+  // Tutorial 'staf sahaja' = untuk semua yang log masuk (staf, editor, admin); tetamu tidak nampak.
   function isStaff() { return isEditor() || role() === 'staf'; }
   function staffOnly(tu) { return tu && tu.audiens === 'staf'; }
   function pick(row, base) { return I.pick(row, base); }
@@ -72,7 +72,7 @@
   };
 
   function indexCatalog(cat) {
-    // The database already hides staff-only tutorials from guards; this also covers an older offline copy on a shared phone.
+    // The database already hides staff-only tutorials from guests; this also covers an older offline copy on a shared phone.
     cat = Object.assign({}, cat, { tutorial: cat.tutorial.filter(function (x) { return !(staffOnly(x) && !isStaff()); }) });
     st.cat = cat; st.prod = {}; st.tut = {}; st.steps = {}; st.tutsOf = {};
     cat.produk.forEach(function (p) { st.prod[p.id] = p; st.tutsOf[p.id] = []; });
@@ -328,7 +328,7 @@
           '<span class="l-body"><span class="l-title">' + esc(txt(lt, 'tajuk')) + '</span>' +
           '<span class="l-num">' + esc(total ? t('step.of', { n: stepN, total: total }) : t('tutorial.open')) + '</span></span>' + svg('next', 'chev') + '</a></section>';
       }
-      // Products with nothing you can open (e.g. only staff tutorials, for a guard) are left out.
+      // Products with nothing you can open (e.g. only staff tutorials, for a guest) are left out.
       var prods = st.cat.produk.filter(function (p) { return isEditor() || visibleTuts(p.id).length; });
       h += '<section class="block"><h2 class="sec-h">' + esc(t('home.products')) + '</h2>';
       if (!prods.length) h += emptyBox(t('home.noProducts'), isAdmin() ? t('home.noProductsAdmin') : '');
@@ -610,8 +610,8 @@
       '<button type="button" class="btn danger-o" data-act="logout">' + svg('logout') + esc(t('auth.signOut')) + '</button></div></section>';
     return h + '</main>';
   };
-  var ROLE_RANK = { tetamu: -1, pengawal: 0, staf: 1, editor: 2, admin: 3 };
-  function higherRoles() { return ['staf', 'editor', 'admin'].filter(function (r) { return ROLE_RANK[r] > ROLE_RANK[role()]; }); }
+  var ROLE_RANK = { tetamu: -1, staf: 1, editor: 2, admin: 3 };
+  function higherRoles() { return ['editor', 'admin'].filter(function (r) { return ROLE_RANK[r] > ROLE_RANK[role()]; }); }
   function roleBox(rows) {
     var pending = rows.filter(function (r) { return r.status === 'baru'; })[0];
     var last = rows.filter(function (r) { return r.status !== 'baru'; })[0];
@@ -876,7 +876,7 @@
         var h = '';
         if (S.mode === 'demo') {
           h += '<div class="demo-pick"><p>' + esc(t('demo.pick')) + '</p><div class="foot-actions">' +
-            ['admin', 'editor', 'staf', 'pengawal'].map(function (r) { return '<button type="button" class="btn" data-act="demo-as" data-role="' + r + '">' + esc(t('role.' + r)) + '</button>'; }).join('') + '</div></div>';
+            ['admin', 'editor', 'staf'].map(function (r) { return '<button type="button" class="btn" data-act="demo-as" data-role="' + r + '">' + esc(t('role.' + r)) + '</button>'; }).join('') + '</div></div>';
         }
         if (mode !== 'reset') {
           h += '<div class="seg" role="tablist" aria-label="' + esc(t('auth.signIn')) + '">' +

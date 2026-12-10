@@ -79,7 +79,7 @@
           id: user.id,
           emel: p.emel || user.email || '',
           nama: p.nama || '',
-          peranan: p.peranan || 'pengawal',
+          peranan: p.peranan || 'staf',
           bahasa: p.bahasa === 'en' ? 'en' : (p.bahasa === 'ms' ? 'ms' : '')
         };
         if (!res.error) U.local.set('gep_profile_' + user.id, S.me);
