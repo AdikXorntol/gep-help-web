@@ -1,7 +1,7 @@
 /* GEP Help service worker: keeps the app shell and recently viewed pictures available offline.
    Same-origin files: network first (always fresh when online), cache as fallback.
    Pictures from Supabase Storage and the supabase-js library: cache first. */
-var VERSION = 'gep-help-v1.4.0';
+var VERSION = 'gep-help-v1.4.1';
 var SHELL = [
   './', 'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css',
   'js/util.js', 'js/i18n.js', 'js/store-demo.js', 'js/store-supabase.js', 'js/app.js', 'js/admin.js',
@@ -28,7 +28,10 @@ self.addEventListener('activate', function (e) {
 function timeout(ms) { return new Promise(function (_, rej) { setTimeout(function () { rej(new Error('timeout')); }, ms); }); }
 
 function networkFirst(req) {
-  return Promise.race([fetch(req), timeout(6000)]).then(function (res) {
+  // 'no-cache' asks GitHub Pages whether the file changed, instead of using the browser's 10-minute copy,
+  // so a new version shows up on the next visit.
+  var fresh = new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+  return Promise.race([fetch(fresh), timeout(6000)]).then(function (res) {
     if (res && res.ok) {
       var copy = res.clone();
       caches.open(VERSION).then(function (c) { c.put(req, copy); });
