@@ -80,68 +80,68 @@
 
   U.BRAND =
     '<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">' +
-    '<rect width="40" height="40" rx="9" fill="#13202D"/>' +
-    '<path d="M20 5.5l11 3.6v9.6c0 7.4-4.6 12.2-11 15.3-6.4-3.1-11-7.9-11-15.3V9.1z" fill="#FFC20E"/><path d="M26.2 16.2A7.6 7.6 0 1 0 27.4 21H20.6" fill="none" stroke="#13202D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.6 17.2v6.6c0 .6.7 1 1.2.6l4.3-3.3c.4-.3.4-.9 0-1.2l-4.3-3.3c-.5-.4-1.2 0-1.2.6z" fill="#13202D"/>' +
+    '<rect width="40" height="40" rx="9" fill="#141414"/>' +
+    '<path d="M20 5.5l11 3.6v9.6c0 7.4-4.6 12.2-11 15.3-6.4-3.1-11-7.9-11-15.3V9.1z" fill="#D7141E"/><path d="M26.2 16.2A7.6 7.6 0 1 0 27.4 21H20.6" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.6 17.2v6.6c0 .6.7 1 1.2.6l4.3-3.3c.4-.3.4-.9 0-1.2l-4.3-3.3c-.5-.4-1.2 0-1.2.6z" fill="#141414"/>' +
     '</svg>';
 
   /* ---------- welcome illustrations ---------- */
   function card(x, y, r, fill, ink, code) {
     return '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')">' +
-      '<rect x="6" y="6" width="200" height="50" rx="10" fill="#13202D"/>' +
+      '<rect x="6" y="6" width="200" height="50" rx="10" fill="#141414"/>' +
       '<rect x="0" y="0" width="200" height="50" rx="10" fill="#fff"/>' +
       '<rect x="8" y="8" width="34" height="34" rx="7" fill="' + fill + '"/>' +
       '<text x="25" y="30" text-anchor="middle" font-family="Heros Cn, Arial Narrow, sans-serif" font-weight="700" font-size="11" fill="' + ink + '" stroke="none">' + code + '</text>' +
-      '<rect x="52" y="14" width="104" height="8" rx="4" fill="#C9D1DA" stroke="none"/>' +
-      '<rect x="52" y="28" width="70" height="7" rx="3.5" fill="#DEE3E9" stroke="none"/>' +
+      '<rect x="52" y="14" width="104" height="8" rx="4" fill="#CDCDCD" stroke="none"/>' +
+      '<rect x="52" y="28" width="70" height="7" rx="3.5" fill="#E2E2E2" stroke="none"/>' +
       '<path d="M178 18l7 7-7 7" fill="none"/></g>';
   }
   U.ART = [
     // 1: phone showing a numbered step with a red circle, plus a shield sticker
-    '<svg viewBox="0 0 300 240" aria-hidden="true" focusable="false"><g stroke="#13202D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
-    '<rect x="112" y="30" width="110" height="196" rx="18" fill="#13202D"/>' +
+    '<svg viewBox="0 0 300 240" aria-hidden="true" focusable="false"><g stroke="#141414" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="112" y="30" width="110" height="196" rx="18" fill="#141414"/>' +
     '<rect x="104" y="22" width="110" height="196" rx="18" fill="#fff"/>' +
-    '<rect x="115" y="44" width="88" height="146" rx="6" fill="#EEF1F4"/>' +
+    '<rect x="115" y="44" width="88" height="146" rx="6" fill="#F3F3F3"/>' +
     '<line x1="147" y1="33" x2="171" y2="33"/>' +
     '<rect x="124" y="56" width="70" height="44" rx="5" fill="#fff"/>' +
-    '<rect x="134" y="72" width="50" height="14" rx="7" fill="#FFC20E"/>' +
+    '<rect x="134" y="72" width="50" height="14" rx="7" fill="#D7141E"/>' +
     '<circle cx="159" cy="79" r="20" fill="none" stroke="#E5262A" stroke-width="4"/>' +
-    '<circle cx="132" cy="122" r="9" fill="#13202D"/>' +
-    '<text x="132" y="126" text-anchor="middle" font-family="Heros Cn, Arial Narrow, sans-serif" font-weight="700" font-size="11" fill="#FFC20E" stroke="none">1</text>' +
-    '<rect x="148" y="117" width="46" height="7" rx="3.5" fill="#C9D1DA" stroke="none"/>' +
-    '<circle cx="132" cy="152" r="9" fill="#13202D"/>' +
-    '<text x="132" y="156" text-anchor="middle" font-family="Heros Cn, Arial Narrow, sans-serif" font-weight="700" font-size="11" fill="#FFC20E" stroke="none">2</text>' +
-    '<rect x="148" y="147" width="36" height="7" rx="3.5" fill="#C9D1DA" stroke="none"/>' +
+    '<circle cx="132" cy="122" r="9" fill="#141414"/>' +
+    '<text x="132" y="126" text-anchor="middle" font-family="Heros Cn, Arial Narrow, sans-serif" font-weight="700" font-size="11" fill="#D7141E" stroke="none">1</text>' +
+    '<rect x="148" y="117" width="46" height="7" rx="3.5" fill="#CDCDCD" stroke="none"/>' +
+    '<circle cx="132" cy="152" r="9" fill="#141414"/>' +
+    '<text x="132" y="156" text-anchor="middle" font-family="Heros Cn, Arial Narrow, sans-serif" font-weight="700" font-size="11" fill="#D7141E" stroke="none">2</text>' +
+    '<rect x="148" y="147" width="36" height="7" rx="3.5" fill="#CDCDCD" stroke="none"/>' +
     '<g transform="rotate(-10 86 174)">' +
-    '<path d="M91 147c12 6 22 8 32 8v24c0 18-14 30-32 38-18-8-32-20-32-38v-24c10 0 20-2 32-8z" fill="#13202D"/>' +
-    '<path d="M86 142c12 6 22 8 32 8v24c0 18-14 30-32 38-18-8-32-20-32-38v-24c10 0 20-2 32-8z" fill="#2563B8"/>' +
-    '<path d="M72 177l10 10 19-21" stroke="#fff" stroke-width="6" fill="none"/></g>' +
+    '<path d="M91 147c12 6 22 8 32 8v24c0 18-14 30-32 38-18-8-32-20-32-38v-24c10 0 20-2 32-8z" fill="#141414"/>' +
+    '<path d="M86 142c12 6 22 8 32 8v24c0 18-14 30-32 38-18-8-32-20-32-38v-24c10 0 20-2 32-8z" fill="#fff"/>' +
+    '<path d="M72 177l10 10 19-21" stroke="#D7141E" stroke-width="6" fill="none"/></g>' +
     '<path d="M236 50l12-12M242 70l16-2M222 38l2-14" fill="none"/>' +
     '</g></svg>',
     // 2: three product cards, one being tapped
-    '<svg viewBox="0 0 300 240" aria-hidden="true" focusable="false"><g stroke="#13202D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
-    card(36, 26, -3, '#FFC20E', '#13202D', 'APP') +
-    card(54, 94, 2, '#2563B8', '#fff', 'OPS') +
-    card(38, 162, -1.5, '#2E9A63', '#fff', 'LITE') +
-    '<circle cx="250" cy="124" r="17" fill="#fff"/><circle cx="250" cy="124" r="6" fill="#13202D"/>' +
+    '<svg viewBox="0 0 300 240" aria-hidden="true" focusable="false"><g stroke="#141414" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+    card(36, 26, -3, '#D7141E', '#fff', 'APP') +
+    card(54, 94, 2, '#141414', '#fff', 'OPS') +
+    card(38, 162, -1.5, '#5E5E5E', '#fff', 'LITE') +
+    '<circle cx="250" cy="124" r="17" fill="#fff"/><circle cx="250" cy="124" r="6" fill="#141414"/>' +
     '<path d="M250 94v-10M274 108l8-6M276 132l9 2" fill="none"/>' +
     '</g></svg>',
     // 3: speech bubble with a play button and a tick: video + ask for help
-    '<svg viewBox="0 0 300 240" aria-hidden="true" focusable="false"><g stroke="#13202D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
-    '<rect x="52" y="40" width="150" height="100" rx="14" fill="#13202D"/>' +
+    '<svg viewBox="0 0 300 240" aria-hidden="true" focusable="false"><g stroke="#141414" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="52" y="40" width="150" height="100" rx="14" fill="#141414"/>' +
     '<rect x="44" y="32" width="150" height="100" rx="14" fill="#fff"/>' +
-    '<circle cx="119" cy="82" r="24" fill="#FFC20E"/>' +
-    '<path d="M112 70v24l19-12z" fill="#13202D"/>' +
+    '<circle cx="119" cy="82" r="24" fill="#D7141E"/>' +
+    '<path d="M112 70v24l19-12z" fill="#fff"/>' +
     '<path d="M150 150h96a12 12 0 0112 12v32a12 12 0 01-12 12h-60l-24 18v-18h-12a12 12 0 01-12-12v-32a12 12 0 0112-12z" fill="#fff"/>' +
-    '<rect x="160" y="166" width="70" height="8" rx="4" fill="#C9D1DA" stroke="none"/>' +
-    '<rect x="160" y="182" width="48" height="8" rx="4" fill="#DEE3E9" stroke="none"/>' +
-    '<circle cx="232" cy="64" r="28" fill="#2E9A63"/>' +
+    '<rect x="160" y="166" width="70" height="8" rx="4" fill="#CDCDCD" stroke="none"/>' +
+    '<rect x="160" y="182" width="48" height="8" rx="4" fill="#E2E2E2" stroke="none"/>' +
+    '<circle cx="232" cy="64" r="28" fill="#141414"/>' +
     '<path d="M219 64l9 9 17-18" stroke="#fff" stroke-width="6" fill="none"/>' +
     '<path d="M40 170l10 6M30 196l14-2M62 214l4-12" fill="none"/>' +
     '</g></svg>'
   ];
 
   /* ---------- colours ---------- */
-  U.SWATCHES = ['#FFC20E', '#2563B8', '#2E9A63', '#E0582B', '#7A4FC4', '#13202D'];
+  U.SWATCHES = ['#D7141E', '#2563B8', '#2E9A63', '#E0582B', '#7A4FC4', '#141414'];
   function lum(hex) {
     var c = [1, 3, 5].map(function (i) {
       var v = parseInt(hex.substr(i, 2), 16) / 255;
@@ -149,12 +149,12 @@
     });
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   }
-  // Picks navy or white text, whichever has the higher WCAG contrast on this background.
+  // Picks black or white text, whichever has the higher WCAG contrast on this background.
   U.onColor = function (hex) {
-    if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return '#13202D';
+    if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) return '#141414';
     var l = lum(hex);
-    var white = 1.05 / (l + 0.05), ink = (l + 0.05) / (lum('#13202D') + 0.05);
-    return ink >= white ? '#13202D' : '#FFFFFF';
+    var white = 1.05 / (l + 0.05), ink = (l + 0.05) / (lum('#141414') + 0.05);
+    return ink >= white ? '#141414' : '#FFFFFF';
   };
 
   /* ---------- YouTube ---------- */

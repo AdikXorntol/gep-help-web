@@ -24,7 +24,7 @@
     var db = {
       tetapan: { whatsapp: '60123456789', wajib_log_masuk: false },
       produk: [
-        { id: P.app, kod: 'APP', nama_ms: 'GEP APP', nama_en: 'GEP APP', keterangan_ms: 'App pengawal: pasang, log masuk dan buat rondaan.', keterangan_en: 'The guard app: install, sign in and patrol.', warna: '#FFC20E', susunan: 1 },
+        { id: P.app, kod: 'APP', nama_ms: 'GEP APP', nama_en: 'GEP APP', keterangan_ms: 'App pengawal: pasang, log masuk dan buat rondaan.', keterangan_en: 'The guard app: install, sign in and patrol.', warna: '#D7141E', susunan: 1 },
         { id: P.ops, kod: 'OPS', nama_ms: 'GEP OPS', nama_en: 'GEP OPS', keterangan_ms: 'Konsol penyelia untuk pantau pengawal dan buat laporan.', keterangan_en: 'The supervisor console to monitor guards and build reports.', warna: '#2563B8', susunan: 2 },
         { id: P.lite, kod: 'LITE', nama_ms: 'GEP LITE', nama_en: 'GEP LITE', keterangan_ms: 'Versi ringan untuk daftar masuk dengan cepat.', keterangan_en: 'A lighter version for quick check-ins.', warna: '#2E9A63', susunan: 3 }
       ],
