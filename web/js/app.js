@@ -196,7 +196,22 @@
   app.captureFields = captureFields;
   app.restoreFields = restoreFields;
 
+  var revealObs = null;
+  function reveal() {
+    var els = [].slice.call($root.querySelectorAll('.intro .rv'));
+    if (!els.length) return;
+    if (!('IntersectionObserver' in window) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      els.forEach(function (e) { e.classList.add('in'); });
+      return;
+    }
+    if (revealObs) revealObs.disconnect();
+    revealObs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); revealObs.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    els.forEach(function (e) { revealObs.observe(e); });
+  }
   function afterRender(r) {
+    reveal();
     if (r.name === 't' && r.parts[1]) loadQuestions(r.parts[1]);
     if (app.after && app.after[r.name]) app.after[r.name](r);
   }
@@ -281,14 +296,67 @@
 
   /* ======================= home ======================= */
   VIEWS.home = function () {
-    var h = '<header class="mast"><div class="mast-in"><div class="brand">' + U.BRAND + '<span class="brand-name">GEP Guide</span><span class="sp"></span>' + langToggle() + accountBtn() + '</div>' +
+    var intro = !st.loading && !st.loadError && !st.homeIntroDone;
+    if (intro) st.homeIntroDone = true;
+    var h = '<header class="mast hero' + (intro ? ' intro' : '') + '"><span class="hero-word" aria-hidden="true">GUIDE</span><div class="mast-in"><div class="brand">' + U.BRAND + '<span class="brand-name">GEP Guide</span><span class="sp"></span>' + langToggle() + accountBtn() + '</div>' +
       '<p class="greet">' + esc(greeting()) + (me() && me().nama ? ', ' + esc(me().nama.split(' ')[0]) : '') + '</p>' +
-      '<h1>' + esc(t('home.title')) + '</h1>' +
+      '<h1>' + esc(t('home.title')) + '</h1>' + heroStats() +
       '<form class="search" role="search" data-form="search"><label class="vh" for="q">' + esc(t('search.label')) + '</label>' + svg('search') +
       '<input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(t('search.placeholder')) + '" value="' + esc(st.q) + '"></form>' +
-      '</div></header><main class="page">' + banners() + '<div id="results" aria-live="polite">' + (st.q.trim() ? searchResults() : homeBody()) + '</div></main>';
+      '</div></header><main class="page' + (intro ? ' intro' : '') + '">' + banners() + '<div id="results" aria-live="polite">' + (st.q.trim() ? searchResults() : homeBody()) + '</div></main>';
     return h;
   };
+
+  function allVisibleTuts() {
+    return st.cat.tutorial.filter(function (x) { return x.status === 'terbit' && (st.prod[x.produk_id]); });
+  }
+  function heroStats() {
+    if (st.loading || st.loadError || (st.settings.wajib_log_masuk && !me())) return '';
+    var prods = st.cat.produk.filter(function (p) { return visibleTuts(p.id).length; }).length;
+    var tuts = allVisibleTuts().length;
+    function one(n, label) { return '<li><b>' + esc(U.fmtNum(n, I.lang)) + '</b><span>' + esc(t(label)) + '</span></li>'; }
+    return '<ul class="stats">' + one(prods, 'home.stat.products') + one(tuts, 'home.stat.tutorials') + one(2, 'home.stat.langs') + '</ul>';
+  }
+  // A swipeable row of tutorial cards with their first picture.
+  function railCard(tu, label) {
+    var p = st.prod[tu.produk_id], img = firstImage(tu.id);
+    return '<li><a class="rail-card rv" href="#/t/' + esc(tu.id) + '">' +
+      '<span class="rc-img">' + (img ? '<img src="' + esc(img) + '" alt="" loading="lazy" decoding="async">' : svg('steps')) +
+      (label ? '<span class="rc-num">' + esc(label) + '</span>' : '') + (watched(tu.id) ? '<span class="rc-done">' + svg('check') + '</span>' : '') + '</span>' +
+      '<span class="rc-body">' + (p ? patch(p, 'xs') : '') + '<span class="rc-title">' + esc(txt(tu, 'tajuk')) + '</span></span></a></li>';
+  }
+  function rail(list, numbered) {
+    return '<ul class="rail">' + list.map(function (x, i) { return railCard(x, numbered ? String(i + 1).padStart(2, '0') : ''); }).join('') + '</ul>';
+  }
+  function progressCard() {
+    if (!me()) return '';
+    var all = allVisibleTuts(), total = all.length;
+    if (!total) return '';
+    var done = all.filter(function (x) { return watched(x.id); }).length, pct = Math.round(done * 100 / total);
+    return '<section class="block"><div class="prog rv"><div class="prog-top"><span class="prog-k">' + esc(t('home.progress')) + '</span>' +
+      '<span class="prog-n"><b>' + esc(U.fmtNum(done, I.lang)) + '</b>/' + esc(U.fmtNum(total, I.lang)) + '</span></div>' +
+      '<div class="prog-bar" role="progressbar" aria-label="' + esc(t('home.progress')) + '" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + done + '"><span style="width:' + pct + '%"></span></div>' +
+      '<p>' + esc(done >= total ? t('home.progressDone') : t('home.progressBody', { n: U.fmtNum(done, I.lang), total: U.fmtNum(total, I.lang) })) + '</p></div></section>';
+  }
+  function startHere() {
+    var firsts = st.cat.produk.map(function (p) { return visibleTuts(p.id).filter(function (x) { return x.status === 'terbit'; })[0]; }).filter(Boolean);
+    if (!firsts.length) return '';
+    return '<section class="block"><div class="sec-row"><h2 class="sec-h big">' + esc(t('home.start')) + '</h2></div>' +
+      '<p class="sec-sub">' + esc(t('home.startBody')) + '</p>' + rail(firsts, true) + '</section>';
+  }
+  function newRail() {
+    var fresh = recentTuts().slice(0, 8);
+    if (!fresh.length) return '';
+    return '<section class="block"><div class="sec-row"><h2 class="sec-h big">' + esc(t('home.new')) + '</h2>' +
+      '<button type="button" class="linkish" data-act="home-tab" data-tab="baru">' + esc(t('home.seeAll')) + '</button></div>' + rail(fresh) + '</section>';
+  }
+  function faq() {
+    var h = '<section class="block faq"><h2 class="sec-h big">' + esc(t('faq.title')) + '</h2>';
+    [['faq.q1', 'faq.a1'], ['faq.q2', 'faq.a2'], ['faq.q3', 'faq.a3'], ['faq.q4', 'faq.a4']].forEach(function (k) {
+      h += '<details class="rv"><summary>' + esc(t(k[0])) + svg('chev', 'chev') + '</summary><p>' + esc(t(k[1])) + '</p></details>';
+    });
+    return h + '</section>';
+  }
 
   var HOME_TABS = [['produk', 'home.tabProducts'], ['fav', 'home.tabFav'], ['baru', 'home.tabNew']];
   function homeTab() {
@@ -330,17 +398,18 @@
       }
       // Products with nothing you can open (e.g. only staff tutorials, for a guest) are left out.
       var prods = st.cat.produk.filter(function (p) { return isEditor() || visibleTuts(p.id).length; });
-      h += '<section class="block"><h2 class="sec-h">' + esc(t('home.products')) + '</h2>';
+      h += progressCard() + startHere();
+      h += '<section class="block"><h2 class="sec-h big">' + esc(t('home.products')) + '</h2>';
       if (!prods.length) h += emptyBox(t('home.noProducts'), isAdmin() ? t('home.noProductsAdmin') : '');
       else {
         h += '<ul class="list">' + prods.map(function (p) {
           var n = visibleTuts(p.id).length, d = pick(p, 'keterangan');
-          return '<li><a class="product" href="#/p/' + esc(p.id) + '">' + patch(p) + '<span class="p-body"><span class="p-name">' + esc(txt(p, 'nama')) + '</span>' +
+          return '<li><a class="product poster rv" href="#/p/' + esc(p.id) + '" style="--pc:' + esc(p.warna) + '"><span class="p-ghost" aria-hidden="true">' + esc(p.kod) + '</span>' + patch(p) + '<span class="p-body"><span class="p-name">' + esc(txt(p, 'nama')) + '</span>' +
             (d.text ? '<span class="p-meta">' + esc(d.text) + missingTag(d) + '</span>' : '') +
             '<span class="p-count">' + esc(n ? I.tn('product.count', n, { n: U.fmtNum(n, I.lang) }) : t('product.empty')) + '</span></span>' + svg('chev', 'chev') + '</a></li>';
         }).join('') + '</ul>';
       }
-      h += '</section>';
+      h += '</section>' + newRail() + faq();
     } else if (tab === 'fav') {
       h += '<section class="block"><h2 class="sec-h">' + svg('starOn', 'h-ic') + esc(t('home.favourites')) + '</h2>';
       if (favs.length) h += '<ul class="log">' + favs.map(function (x) { return tutRow(x); }).join('') + '</ul>';
@@ -383,12 +452,13 @@
 
   function footer() {
     var wa = waLink(t('help.waTextGeneral'));
-    return '<section class="foot-card"><h2>' + esc(t('foot.title')) + '</h2><p>' + esc(t('foot.body')) + '</p><div class="foot-actions">' +
+    return '<section class="foot-card rv"><h2>' + esc(t('foot.title')) + '</h2><p>' + esc(t('foot.body')) + '</p><div class="foot-actions">' +
       '<button type="button" class="btn" data-act="suggest">' + svg('plus') + esc(t('suggest.button')) + '</button>' +
       (wa ? '<a class="btn" href="' + esc(wa) + '" target="_blank" rel="noopener">' + svg('whatsapp') + esc(t('help.whatsapp')) + '</a>' : '') +
       '</div></section>' +
       '<p class="foot">' + (isEditor() ? '<a class="linkish" href="#/admin">' + esc(t('admin.panel')) + '</a> · ' : '') +
-      '<button type="button" class="linkish" data-act="welcome">' + esc(t('welcome.again')) + '</button></p>';
+      '<button type="button" class="linkish" data-act="welcome">' + esc(t('welcome.again')) + '</button></p>' +
+      '<p class="foot-brand">' + U.BRAND + '<span>GEP Guide · Secure LabX Sdn Bhd</span></p>';
   }
 
   function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
