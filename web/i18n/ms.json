@@ -323,7 +323,7 @@
   "users.role": "Peranan",
   "users.saved": "Peranan dikemas kini",
   "aud.label": "Siapa boleh tengok tutorial ini?",
-  "aud.semua": "Semua orang (termasuk yang belum log masuk)",
+  "aud.semua": "Semua orang",
   "aud.staf": "Intern sahaja",
   "aud.hint": "Pilih \"Intern sahaja\" untuk sembunyikan tutorial ini daripada orang yang belum log masuk.",
   "aud.badge": "Intern sahaja",

@@ -219,6 +219,11 @@
   window.addEventListener('scroll', readBar, { passive: true });
   function afterRender(r) {
     reveal(); readBar();
+    if (st.focusSearch && r.name === 'home') {
+      st.focusSearch = false;
+      var q = document.getElementById('q');
+      if (q) q.focus();
+    }
     if (r.name === 't' && r.parts[1]) loadQuestions(r.parts[1]);
     if (app.after && app.after[r.name]) app.after[r.name](r);
   }
@@ -241,10 +246,22 @@
     return '<button type="button" class="signin" data-act="login" aria-label="' + esc(t('auth.signIn')) + '">' + svg('user') + '<span aria-hidden="true">' + esc(t('auth.signIn')) + '</span></button>';
   }
 
+  var IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+  function searchKey() {
+    return '<button type="button" class="kbd-search" data-act="find" aria-label="' + esc(t('search.label')) + ' (' + (IS_MAC ? '⌘K' : 'Ctrl+K') + ')">' + svg('search') +
+      '<kbd aria-hidden="true">' + (IS_MAC ? '⌘ K' : 'Ctrl K') + '</kbd></button>';
+  }
+  function focusSearch() {
+    var q = document.getElementById('q');
+    if (q) { q.focus(); q.select(); q.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    st.focusSearch = true;
+    nav('#/');
+  }
+  app.ACT.find = function () { focusSearch(); };
   function topbar(back, crumb) {
     return '<div class="topbar"><div class="navrow">' +
       (back ? '<a class="back-btn" href="' + esc(back) + '" aria-label="' + esc(t('nav.back')) + '">' + svg('back') + '</a>' : '') +
-      '<span class="crumb">' + (crumb || '') + '</span><span class="sp"></span>' + langToggle() + accountBtn() +
+      '<span class="crumb">' + (crumb || '') + '</span><span class="sp"></span>' + searchKey() + langToggle() + accountBtn() +
       '</div></div>';
   }
   app.topbar = topbar;
@@ -305,7 +322,7 @@
   VIEWS.home = function () {
     var intro = !st.loading && !st.loadError && !st.homeIntroDone;
     if (intro) st.homeIntroDone = true;
-    var h = '<header class="mast hero' + (intro ? ' intro' : '') + '"><span class="hero-word" aria-hidden="true">GUIDE</span><div class="mast-in"><div class="brand">' + U.BRAND + '<span class="brand-name">GEP Guide</span><span class="sp"></span>' + langToggle() + accountBtn() + '</div>' +
+    var h = '<header class="mast hero' + (intro ? ' intro' : '') + '"><div class="mast-in"><div class="brand">' + U.BRAND + '<span class="brand-name">GEP Guide</span><span class="sp"></span>' + searchKey() + langToggle() + accountBtn() + '</div>' +
       '<p class="greet">' + esc(greeting()) + (me() && me().nama ? ', ' + esc(me().nama.split(' ')[0]) : '') + '</p>' +
       '<h1>' + esc(t('home.title')) + '</h1>' + heroStats() +
       '<form class="search" role="search" data-form="search"><label class="vh" for="q">' + esc(t('search.label')) + '</label>' + svg('search') +
@@ -411,7 +428,7 @@
       else {
         h += '<ul class="list">' + prods.map(function (p) {
           var n = visibleTuts(p.id).length, d = pick(p, 'keterangan');
-          return '<li><a class="product poster rv" href="#/p/' + esc(p.id) + '" style="--pc:' + esc(p.warna) + '"><span class="p-ghost" aria-hidden="true">' + esc(p.kod) + '</span>' + patch(p) + '<span class="p-body"><span class="p-name">' + esc(txt(p, 'nama')) + '</span>' +
+          return '<li><a class="product poster rv" href="#/p/' + esc(p.id) + '" style="--pc:' + esc(p.warna) + '">' + patch(p) + '<span class="p-body"><span class="p-name">' + esc(txt(p, 'nama')) + '</span>' +
             (d.text ? '<span class="p-meta">' + esc(d.text) + missingTag(d) + '</span>' : '') +
             '<span class="p-count">' + esc(n ? I.tn('product.count', n, { n: U.fmtNum(n, I.lang) }) : t('product.empty')) + '</span></span>' + svg('chev', 'chev') + '</a></li>';
         }).join('') + '</ul>';
@@ -537,7 +554,7 @@
     var mins = Math.max(1, Math.round(steps.length * 0.5 + (vid ? 1 : 0)));
 
     h += '<div class="read-bar" aria-hidden="true"><span></span></div>' +
-      '<header class="t-hero" style="--pc:' + esc(p ? p.warna : '#D7141E') + '">' + (p ? '<span class="t-ghost" aria-hidden="true">' + esc(p.kod) + '</span>' : '') +
+      '<header class="t-hero" style="--pc:' + esc(p ? p.warna : '#D7141E') + '">' + 
       '<div class="t-hero-in"><p class="kicker">' + (p ? patch(p, 'xs') + esc(txt(p, 'nama')) : '') + '</p>' +
       '<h1 class="t-title">' + esc(title.text) + missingTag(title) + '</h1>' +
       (sum.text ? '<p class="lede">' + esc(sum.text) + missingTag(sum) + '</p>' : '') +
@@ -1163,7 +1180,7 @@
     var box = document.createElement('div');
     box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
     box.style.left = (r.left + r.width / 2) + 'px'; box.style.top = (r.top + r.height / 2) + 'px';
-    var cols = ['#D7141E', '#141414', '#FFFFFF', '#FF5A5F'];
+    var cols = ['#D91E2A', '#F59E0B', '#EEF1F5', '#EA580C'];
     for (var i = 0; i < 28; i++) {
       var c = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 110;
       c.style.setProperty('--x', Math.round(Math.cos(a) * d) + 'px');
@@ -1325,6 +1342,11 @@
     if (app.onInput) app.onInput(e);
   }
   function onKey(e) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k' && !layers.length) {
+      e.preventDefault();
+      focusSearch();
+      return;
+    }
     if (e.key === 'Escape') {
       var top = layers[layers.length - 1];
       if (top && top.opts.dismiss !== false) { e.preventDefault(); closeLayer(top); }

@@ -323,7 +323,7 @@
   "users.role": "Role",
   "users.saved": "Role updated",
   "aud.label": "Who can see this tutorial?",
-  "aud.semua": "Everyone (including people who aren't signed in)",
+  "aud.semua": "Everyone",
   "aud.staf": "Interns only",
   "aud.hint": "Choose \"Interns only\" to hide this tutorial from people who aren't signed in.",
   "aud.badge": "Interns only",
