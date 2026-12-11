@@ -1,4 +1,4 @@
-/* GEP Help: data layer backed by Supabase (Auth, Postgres, Storage).
+/* GEP Guide: data layer backed by Supabase (Auth, Postgres, Storage).
    Security is enforced by Row Level Security in supabase/schema.sql; this file only calls the API. */
 (function () {
   'use strict';

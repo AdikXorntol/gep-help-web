@@ -1,4 +1,4 @@
-"""End-to-end browser tests for GEP Help in demo mode (no Supabase needed).
+"""End-to-end browser tests for GEP Guide in demo mode (no Supabase needed).
 
 Usage:  python3 tests/e2e_demo.py http://127.0.0.1:8090/
 Needs:  pip install playwright && playwright install chromium
@@ -156,7 +156,7 @@ def run(browser):
     check("Skrin aluan muncul pada lawatan pertama", page.is_visible(".welcome"))
     check("Bahasa pertama ikut pelayar (ms → BM)", page.evaluate("document.documentElement.lang") == "ms")
     page.click(".welcome [data-act=lang][data-lang=en]")
-    check("Tukar bahasa dalam skrin aluan", "Welcome to GEP Help" in page.inner_text(".welcome") and page.evaluate("document.documentElement.lang") == "en")
+    check("Tukar bahasa dalam skrin aluan", "Welcome to GEP Guide" in page.inner_text(".welcome") and page.evaluate("document.documentElement.lang") == "en")
     page.click(".welcome [data-act=lang][data-lang=ms]")
     page.click("[data-act=w-next]")
     page.wait_for_timeout(350)
@@ -177,7 +177,7 @@ def run(browser):
     ctx.close()
 
     ctx, page = new_page(browser, welcome_seen=False, lang=None, locale="en-US")
-    check("Bahasa pertama ikut pelayar (en → English)", page.evaluate("document.documentElement.lang") == "en" and "Welcome to GEP Help" in page.inner_text(".welcome"))
+    check("Bahasa pertama ikut pelayar (en → English)", page.evaluate("document.documentElement.lang") == "en" and "Welcome to GEP Guide" in page.inner_text(".welcome"))
     ctx.close()
 
     # Each welcome slide must actually be on screen (wide screens once showed slides 2 and 3 empty).

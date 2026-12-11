@@ -1,4 +1,4 @@
-# Panduan setup GEP Help (sekali sahaja)
+# Panduan setup GEP Guide (sekali sahaja)
 
 Masa: kira-kira 20 minit. Semua percuma, tiada kad kredit.
 Anda perlukan: akaun GitHub (sudah ada) dan pelayar di laptop atau telefon.

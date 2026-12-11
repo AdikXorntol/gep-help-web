@@ -1,6 +1,6 @@
 {
-  "name": "GEP Help",
-  "short_name": "GEP Help",
+  "name": "GEP Guide",
+  "short_name": "GEP Guide",
   "description": "Tutorial bergambar dan video untuk GEP APP, GEP OPS dan GEP LITE.",
   "start_url": "./",
   "scope": "./",

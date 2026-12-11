@@ -1,4 +1,4 @@
-/* GEP Help: main application (routing, pages for everyone, sign-in, overlays).
+/* GEP Guide: main application (routing, pages for everyone, sign-in, overlays).
    Admin pages live in admin.js and plug in through window.GEPApp. */
 (function () {
   'use strict';
@@ -165,7 +165,7 @@
     $root.innerHTML = view(r);
     if (keep) restoreFields($root, keep);
     var title = $root.querySelector('h1');
-    document.title = (title && r.name !== 'home' ? title.textContent.trim() + ' · ' : '') + 'GEP Help';
+    document.title = (title && r.name !== 'home' ? title.textContent.trim() + ' · ' : '') + 'GEP Guide';
     if (changed) {
       window.scrollTo(0, 0);
       if (st.prevRoute && title) { title.setAttribute('tabindex', '-1'); title.focus({ preventScroll: true }); }
@@ -281,7 +281,7 @@
 
   /* ======================= home ======================= */
   VIEWS.home = function () {
-    var h = '<header class="mast"><div class="mast-in"><div class="brand">' + U.BRAND + '<span class="brand-name">GEP Help</span><span class="sp"></span>' + langToggle() + accountBtn() + '</div>' +
+    var h = '<header class="mast"><div class="mast-in"><div class="brand">' + U.BRAND + '<span class="brand-name">GEP Guide</span><span class="sp"></span>' + langToggle() + accountBtn() + '</div>' +
       '<p class="greet">' + esc(greeting()) + (me() && me().nama ? ', ' + esc(me().nama.split(' ')[0]) : '') + '</p>' +
       '<h1>' + esc(t('home.title')) + '</h1>' +
       '<form class="search" role="search" data-form="search"><label class="vh" for="q">' + esc(t('search.label')) + '</label>' + svg('search') +
@@ -836,7 +836,7 @@
     var L = openLayer({
       cls: 'welcome', label: t('welcome.label'), dismiss: false,
       render: function () {
-        return '<div class="w-top">' + U.BRAND + '<span class="brand-name">GEP Help</span><span class="sp"></span>' + langToggle() +
+        return '<div class="w-top">' + U.BRAND + '<span class="brand-name">GEP Guide</span><span class="sp"></span>' + langToggle() +
           '<button type="button" class="w-skip" data-act="w-done">' + esc(t('welcome.skip')) + '</button></div>' +
           '<div class="w-track" style="transform:translateX(' + (-100 * i) + '%)">' + [1, 2, 3].map(function (k, j) {
             return '<section class="w-slide" aria-hidden="' + (j !== i) + '"' + (j !== i ? ' inert' : '') + '><div class="w-art">' + U.ART[j] + '</div>' +
@@ -1275,7 +1275,7 @@
   }
 
   function fatal(msg) {
-    $root.innerHTML = '<main class="page"><div class="empty-box" role="alert"><strong>GEP Help</strong><p>' + esc(msg) + '</p>' +
+    $root.innerHTML = '<main class="page"><div class="empty-box" role="alert"><strong>GEP Guide</strong><p>' + esc(msg) + '</p>' +
       '<button type="button" class="btn" onclick="location.reload()">' + esc(I.ready ? t('state.retry') : 'Cuba lagi / Retry') + '</button></div></main>';
   }
 
@@ -1316,7 +1316,7 @@
     }).catch(function (e) {
       console.error(e);
       if (e && e.shown) return;
-      if (!S) fatal(I.ready ? t('err.config') : 'Tidak dapat memuatkan GEP Help. Semak sambungan internet. / Could not load GEP Help. Check your connection.');
+      if (!S) fatal(I.ready ? t('err.config') : 'Tidak dapat memuatkan GEP Guide. Semak sambungan internet. / Could not load GEP Guide. Check your connection.');
       else { st.loading = false; st.loadError = e; render(); }
     });
     window.addEventListener('hashchange', function () {

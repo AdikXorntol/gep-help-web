@@ -1,4 +1,4 @@
-/* GEP Help: admin panel (#/admin). Content CRUD for admin + editor; inbox, users and settings for admin. */
+/* GEP Guide: admin panel (#/admin). Content CRUD for admin + editor; inbox, users and settings for admin. */
 (function () {
   'use strict';
   var app = window.GEPApp, U = window.GEPU, I = window.GEPI, t = I.t, esc = U.esc, svg = U.svg;
@@ -6,7 +6,7 @@
   function S() { return app.S; }
 
   var adm = { filter: 'semua', inbox: null, inboxTab: 'soalan', users: null, orphans: null, ftab: 'ms', loadingInbox: false, loadingUsers: false };
-  var VERSION = '1.4.1';
+  var VERSION = '1.5.0';
 
   function langComplete(tu, lang) {
     if (!String(tu['tajuk_' + lang] || '').trim()) return false;

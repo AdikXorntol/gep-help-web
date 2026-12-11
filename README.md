@@ -1,4 +1,4 @@
-# GEP Help (website)
+# GEP Guide (website)
 
 Pusat tutorial bergambar dan video untuk **GEP APP**, **GEP OPS** dan **GEP LITE**, dalam Bahasa Malaysia dan English.
 

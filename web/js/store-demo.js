@@ -1,4 +1,4 @@
-/* GEP Help: demo data layer. Same interface as store-supabase.js, but everything lives in memory
+/* GEP Guide: demo data layer. Same interface as store-supabase.js, but everything lives in memory
    and disappears on reload. Used when config.js has no Supabase keys, so the site can be tried
    before the database is set up. Mirrors the database rules (roles, drafts) closely enough for testing. */
 (function () {

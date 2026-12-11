@@ -1,4 +1,4 @@
-/* GEP Help: two-language support (Bahasa Malaysia + English). Exposes window.GEPI. */
+/* GEP Guide: two-language support (Bahasa Malaysia + English). Exposes window.GEPI. */
 (function () {
   'use strict';
   var U = window.GEPU;
