@@ -6,7 +6,7 @@
   function S() { return app.S; }
 
   var adm = { filter: 'semua', inbox: null, inboxTab: 'soalan', users: null, orphans: null, ftab: 'ms', loadingInbox: false, loadingUsers: false };
-  var VERSION = '1.5.0';
+  var VERSION = '1.5.1';
 
   function langComplete(tu, lang) {
     if (!String(tu['tajuk_' + lang] || '').trim()) return false;

@@ -85,13 +85,13 @@ Siap! Anda boleh mula menambah tutorial.
 
 - **Tambah tutorial:** Panel admin → Kandungan → *Tambah tutorial* → isi tajuk (BM wajib, EN pilihan) → Simpan → *Tambah langkah* → pilih screenshot → ketik pada gambar untuk letak bulatan/anak panah → tulis arahan → Simpan → **Terbitkan**.
 - **Video:** muat naik ke YouTube sebagai *Unlisted*, salin pautan, tampal di ruang *Pautan video YouTube*.
-- **Pengguna baharu:** minta mereka daftar sendiri di website. Mereka menjadi *Staf* secara automatik.
+- **Pengguna baharu:** minta mereka daftar sendiri di website. Mereka menjadi *Intern* secara automatik.
 - **Peranan** (Panel admin → Pengguna):
-  - *Staf*: tengok semua tutorial, termasuk yang ditanda *Staf sahaja*.
+  - *Intern*: tengok semua tutorial, termasuk yang ditanda *Intern sahaja*.
   - *Editor*: seperti staf, dan boleh tambah/ubah tutorial; perubahan menjadi draf sehingga admin menerbitkannya.
   - *Admin*: urus semua.
 - **Permohonan peranan:** pengguna boleh mohon menjadi Editor atau Admin di **Akaun saya → Peranan anda → Mohon peranan lain**. Admin nampak permohonan di **Panel admin → Pengguna** (ada nombor merah pada tab) dan tekan **Luluskan** atau **Tolak**. Bila diluluskan, peranan berubah serta-merta.
-- **Tutorial untuk staf sahaja:** semasa edit tutorial, pilih *Siapa boleh tengok tutorial ini? → Staf sahaja*. Orang yang belum log masuk tidak nampak tutorial itu, langkahnya atau soalan di dalamnya, walaupun mereka ada pautannya. Produk yang hanya ada tutorial staf disembunyikan daripada mereka.
+- **Tutorial untuk staf sahaja:** semasa edit tutorial, pilih *Siapa boleh tengok tutorial ini? → Intern sahaja*. Orang yang belum log masuk tidak nampak tutorial itu, langkahnya atau soalan di dalamnya, walaupun mereka ada pautannya. Produk yang hanya ada tutorial staf disembunyikan daripada mereka.
 - **Sembunyikan semua tutorial daripada orang yang belum log masuk:** Panel admin → Tetapan → hidupkan *Wajib log masuk*.
 - **Butang WhatsApp:** Panel admin → Tetapan → nombor WhatsApp support (contoh `60123456789`).
 

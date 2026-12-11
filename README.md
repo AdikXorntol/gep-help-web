@@ -11,8 +11,8 @@ Selagi `web/config.js` kosong, website berjalan dalam **mod demo** (data contoh 
 ## Apa yang ada
 - Tutorial dengan langkah bernombor, gambar (boleh dizum) dan penanda merah (bulatan/anak panah), mod langkah demi langkah, dan pautan video YouTube.
 - Dwibahasa BM/EN: butang **BM | EN** di setiap halaman; kandungan tutorial juga ada medan BM dan EN.
-- Peranan: **Staf** (lalai bila daftar), **Editor**, **Admin**. Tutorial boleh ditanda *Staf sahaja*; orang yang belum log masuk tidak nampak tutorial itu (disekat dalam pangkalan data, bukan sekadar disorok).
-- Staf: nota peribadi, kegemaran, tanda "Dah faham", soalan/komen, cadang tutorial, laporkan masalah.
+- Peranan: **Intern** (lalai bila daftar; dalam pangkalan data dipanggil `staf`), **Editor**, **Admin**. Tutorial boleh ditanda *Intern sahaja*; orang yang belum log masuk tidak nampak tutorial itu (disekat dalam pangkalan data, bukan sekadar disorok).
+- Intern: nota peribadi, kegemaran, tanda "Dah faham", soalan/komen, cadang tutorial, laporkan masalah.
 - Laman utama dibahagikan kepada tab **Produk**, **Kegemaran** dan **Baru ditambah**.
 - Permohonan peranan: pengguna mohon menjadi Editor/Admin dari halaman akaun; admin meluluskan atau menolak di tab Pengguna (peranan dinaikkan oleh pangkalan data dalam transaksi yang sama).
 - Admin: tambah/edit/padam/susun produk, tutorial dan langkah; muat naik gambar (dikecilkan automatik); kotak masuk; urus peranan pengguna; tetapan WhatsApp dan "wajib log masuk".

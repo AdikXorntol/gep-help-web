@@ -16,8 +16,8 @@
   var USERS = {
     admin: { id: 'd0000000-0000-4000-8000-00000000000a', emel: 'admin@demo.gep', nama: 'Aina (Admin)', peranan: 'admin', bahasa: '' },
     editor: { id: 'd0000000-0000-4000-8000-00000000000e', emel: 'editor@demo.gep', nama: 'Hafiz (Editor)', peranan: 'editor', bahasa: '' },
-    staf: { id: 'd0000000-0000-4000-8000-00000000000s', emel: 'staf@demo.gep', nama: 'Kumar (Staf)', peranan: 'staf', bahasa: '' },
-    ali: { id: 'd0000000-0000-4000-8000-00000000000b', emel: 'ali@demo.gep', nama: 'Ali (Staf)', peranan: 'staf', bahasa: '' }
+    staf: { id: 'd0000000-0000-4000-8000-00000000000s', emel: 'staf@demo.gep', nama: 'Kumar (Intern)', peranan: 'staf', bahasa: '' },
+    ali: { id: 'd0000000-0000-4000-8000-00000000000b', emel: 'ali@demo.gep', nama: 'Ali (Intern)', peranan: 'staf', bahasa: '' }
   };
 
   function seed() {
@@ -79,10 +79,10 @@
     step(T.lite2, 1, 'Tekan Daftar Masuk bila sampai di tapak.', 'Tap Check in when you arrive on site.', 'img/contoh/lite-2.jpg', [{ t: 'o', x: 50, y: 60, r: 20 }]);
     step(T.lite2, 2, 'Tekan Daftar Keluar sebelum anda pulang.', 'Tap Check out before you leave.', '', []);
 
-    db.soalan.push({ id: U.uid(), tutorial_id: T.app1, user_id: USERS.staf.id, nama: 'Kumar (Staf)', teks: 'Kalau lupa kata laluan, nak buat apa?', jawapan: 'Tekan "Lupa kata laluan" di skrin log masuk, atau hubungi penyelia anda.', dijawab_pada: daysAgo(1), dicipta: daysAgo(2), dikemas_kini: daysAgo(1) });
-    db.soalan.push({ id: U.uid(), tutorial_id: T.lite1, user_id: USERS.staf.id, nama: 'Kumar (Staf)', teks: 'Boleh guna GEP LITE tanpa internet?', jawapan: '', dijawab_pada: null, dicipta: daysAgo(1), dikemas_kini: daysAgo(1) });
-    db.cadangan.push({ id: U.uid(), user_id: USERS.staf.id, nama: 'Kumar (Staf)', produk_id: P.ops, tajuk: 'Cara eksport laporan ke PDF', butiran: 'Penyelia selalu tanya.', status: 'baru', dicipta: daysAgo(3), dikemas_kini: daysAgo(3) });
-    db.laporan.push({ id: U.uid(), user_id: USERS.staf.id, nama: 'Kumar (Staf)', tutorial_id: T.app1, jenis: 'gambar', butiran: 'Gambar langkah 2 nampak lama.', status: 'baru', dicipta: daysAgo(1), dikemas_kini: daysAgo(1) });
+    db.soalan.push({ id: U.uid(), tutorial_id: T.app1, user_id: USERS.staf.id, nama: 'Kumar (Intern)', teks: 'Kalau lupa kata laluan, nak buat apa?', jawapan: 'Tekan "Lupa kata laluan" di skrin log masuk, atau hubungi penyelia anda.', dijawab_pada: daysAgo(1), dicipta: daysAgo(2), dikemas_kini: daysAgo(1) });
+    db.soalan.push({ id: U.uid(), tutorial_id: T.lite1, user_id: USERS.staf.id, nama: 'Kumar (Intern)', teks: 'Boleh guna GEP LITE tanpa internet?', jawapan: '', dijawab_pada: null, dicipta: daysAgo(1), dikemas_kini: daysAgo(1) });
+    db.cadangan.push({ id: U.uid(), user_id: USERS.staf.id, nama: 'Kumar (Intern)', produk_id: P.ops, tajuk: 'Cara eksport laporan ke PDF', butiran: 'Penyelia selalu tanya.', status: 'baru', dicipta: daysAgo(3), dikemas_kini: daysAgo(3) });
+    db.laporan.push({ id: U.uid(), user_id: USERS.staf.id, nama: 'Kumar (Intern)', tutorial_id: T.app1, jenis: 'gambar', butiran: 'Gambar langkah 2 nampak lama.', status: 'baru', dicipta: daysAgo(1), dikemas_kini: daysAgo(1) });
     db.kegemaran.push({ user_id: USERS.staf.id, tutorial_id: T.lite1, dicipta: daysAgo(5) });
     db.permohonan.push({ id: U.uid(), user_id: USERS.ali.id, nama: USERS.ali.nama, emel: USERS.ali.emel, peranan_semasa: 'staf', peranan: 'editor',
       sebab: 'Saya nak bantu tulis tutorial untuk tapak Bangsar.', status: 'baru', diproses_pada: null, dicipta: daysAgo(1) });
