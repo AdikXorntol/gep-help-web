@@ -38,7 +38,7 @@
   "product.noneBody": "There are no tutorials for this product yet. Want to suggest a topic?",
   "tutorial.stepCount": "{n} steps",
   "tutorial.stepCount.one": "1 step",
-  "tutorial.hasVideo": "Video",
+  "tutorial.hasVideo": "Has video",
   "tutorial.new": "New",
   "tutorial.watched": "Got it",
   "tutorial.number": "Tutorial {n}",
@@ -400,5 +400,6 @@
   "faq.q3": "Why won't a video play?",
   "faq.a3": "Videos play from YouTube. Check your internet connection, or open the video in YouTube directly.",
   "faq.q4": "How do I ask for a new tutorial?",
-  "faq.a4": "Tap \"Suggest a tutorial\" at the bottom of this page, or contact support on WhatsApp."
+  "faq.a4": "Tap \"Suggest a tutorial\" at the bottom of this page, or contact support on WhatsApp.",
+  "tutorial.minutes": "~{n} min"
 }

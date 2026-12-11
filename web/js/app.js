@@ -210,8 +210,15 @@
     }, { rootMargin: '0px 0px -8% 0px' });
     els.forEach(function (e) { revealObs.observe(e); });
   }
+  function readBar() {
+    var bar = document.querySelector('.read-bar span');
+    if (!bar) return;
+    var max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.width = (max > 0 ? Math.min(100, Math.max(0, scrollY * 100 / max)) : 0) + '%';
+  }
+  window.addEventListener('scroll', readBar, { passive: true });
   function afterRender(r) {
-    reveal();
+    reveal(); readBar();
     if (r.name === 't' && r.parts[1]) loadQuestions(r.parts[1]);
     if (app.after && app.after[r.name]) app.after[r.name](r);
   }
@@ -515,7 +522,8 @@
     var tu = st.tut[r.parts[1]];
     var p = tu && st.prod[tu.produk_id];
     var h = topbar(p ? '#/p/' + p.id : '#/', p ? esc(txt(p, 'nama')) : '');
-    h += '<main class="page">' + banners();
+    h += '<main class="page">';
+    if (!tu || st.loading || st.loadError) h += banners();
     if (st.loading) return h + loadingBox() + '</main>';
     if (st.loadError) return h + errorBox(st.loadError) + '</main>';
     if (!tu && st.settings.wajib_log_masuk && !me()) return h + loginWall() + '</main>';
@@ -525,13 +533,23 @@
     var title = pick(tu, 'tajuk'), sum = pick(tu, 'ringkasan');
     var vid = videoOf(tu);
     U.local.set('gep_last', { tid: tu.id, step: 0 });
+    // About half a minute a step, at least one minute.
+    var mins = Math.max(1, Math.round(steps.length * 0.5 + (vid ? 1 : 0)));
+
+    h += '<div class="read-bar" aria-hidden="true"><span></span></div>' +
+      '<header class="t-hero" style="--pc:' + esc(p ? p.warna : '#D7141E') + '">' + (p ? '<span class="t-ghost" aria-hidden="true">' + esc(p.kod) + '</span>' : '') +
+      '<div class="t-hero-in"><p class="kicker">' + (p ? patch(p, 'xs') + esc(txt(p, 'nama')) : '') + '</p>' +
+      '<h1 class="t-title">' + esc(title.text) + missingTag(title) + '</h1>' +
+      (sum.text ? '<p class="lede">' + esc(sum.text) + missingTag(sum) + '</p>' : '') +
+      '<ul class="t-meta"><li>' + svg('steps') + esc(I.tn('tutorial.stepCount', steps.length, { n: U.fmtNum(steps.length, I.lang) })) + '</li>' +
+      '<li>' + svg('clock') + esc(t('tutorial.minutes', { n: U.fmtNum(mins, I.lang) })) + '</li>' +
+      (vid ? '<li>' + svg('play') + esc(t('tutorial.hasVideo')) + '</li>' : '') +
+      (watched(tu.id) ? '<li class="ok">' + svg('check') + esc(t('tutorial.watched')) + '</li>' : '') + '</ul></div></header>';
+    h += banners();
 
     if (tu.status !== 'terbit') h += '<div class="banner draft" role="note">' + svg('eye') + '<span>' + esc(t('tutorial.draftBanner')) + '</span>' +
       (isEditor() ? '<a href="#/admin/t/' + esc(tu.id) + '">' + esc(t('admin.edit')) + '</a>' : '') + '</div>';
     if (staffOnly(tu)) h += '<div class="banner staff" role="note">' + svg('lock') + '<span>' + esc(t('aud.banner')) + '</span></div>';
-    h += '<p class="kicker">' + (p ? patch(p, 'xs') + esc(txt(p, 'nama')) + ' · ' : '') + esc(I.tn('tutorial.stepCount', steps.length, { n: U.fmtNum(steps.length, I.lang) })) + '</p>' +
-      '<h1 class="t-title">' + esc(title.text) + missingTag(title) + '</h1>' +
-      (sum.text ? '<p class="lede">' + esc(sum.text) + missingTag(sum) + '</p>' : '');
 
     h += '<div class="t-actions">' +
       (vid ? '<button type="button" class="cta" data-act="video" data-tid="' + esc(tu.id) + '">' + svg('play') + esc(t('tutorial.watchVideo')) + '</button>' : '') +
@@ -543,7 +561,7 @@
     else {
       h += '<ol class="steps">' + steps.map(function (l, i) {
         var tx = pick(l, 'teks');
-        return '<li class="step" id="langkah-' + (i + 1) + '"><span class="step-num" aria-hidden="true">' + (i + 1) + '</span>' +
+        return '<li class="step" id="langkah-' + (i + 1) + '"><span class="step-num" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span>' +
           '<div class="step-body"><p class="step-text"><span class="vh">' + esc(t('step.label', { n: i + 1 })) + ': </span>' + esc(tx.text) + missingTag(tx) + '</p>' + shot(l, i + 1) + '</div></li>';
       }).join('') + '</ol>';
     }
@@ -561,7 +579,11 @@
 
     var sib = visibleTuts(tu.produk_id), idx = sib.indexOf(tu);
     var nx = idx >= 0 ? sib[idx + 1] : null;
-    if (nx) h += '<a class="next-card" href="#/t/' + esc(nx.id) + '"><span class="l-num">' + esc(t('tutorial.next')) + '</span><span class="l-title">' + esc(txt(nx, 'tajuk')) + '</span>' + svg('next', 'chev') + '</a>';
+    if (nx) {
+      var nimg = firstImage(nx.id);
+      h += '<a class="next-card" href="#/t/' + esc(nx.id) + '">' + (nimg ? '<span class="nc-img"><img src="' + esc(nimg) + '" alt="" loading="lazy" decoding="async"></span>' : '') +
+        '<span class="nc-body"><span class="l-num">' + esc(t('tutorial.next')) + '</span><span class="l-title">' + esc(txt(nx, 'tajuk')) + '</span></span>' + svg('next', 'chev') + '</a>';
+    }
     return h + '</main>';
   };
 
@@ -1135,7 +1157,28 @@
       toast(t('tutorial.understoodToast'));
     }, function (e) { busy(el, false); toast(errText(e), 'err'); throw e; });
   }
-  app.ACT.understood = function (el) { markUnderstood(el.dataset.tid, el).then(render, function () { /* toast shown */ }); };
+  function confetti(from) {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+    var box = document.createElement('div');
+    box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+    box.style.left = (r.left + r.width / 2) + 'px'; box.style.top = (r.top + r.height / 2) + 'px';
+    var cols = ['#D7141E', '#141414', '#FFFFFF', '#FF5A5F'];
+    for (var i = 0; i < 28; i++) {
+      var c = document.createElement('i'), a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 110;
+      c.style.setProperty('--x', Math.round(Math.cos(a) * d) + 'px');
+      c.style.setProperty('--y', Math.round(Math.sin(a) * d - 60) + 'px');
+      c.style.setProperty('--r', Math.round(Math.random() * 720 - 360) + 'deg');
+      c.style.background = cols[i % cols.length];
+      box.appendChild(c);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 1100);
+  }
+  app.ACT.understood = function (el) {
+    var pos = el.getBoundingClientRect();
+    markUnderstood(el.dataset.tid, el).then(function () { render(); confetti({ getBoundingClientRect: function () { return pos; } }); }, function () { /* toast shown */ });
+  };
   app.ACT['step-go'] = function (el) {
     var m = el.closest('.stepmode');
     goStep(m.dataset.tid, +el.dataset.n);

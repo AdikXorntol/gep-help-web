@@ -230,7 +230,7 @@ def run(browser):
     go(page, "#/t/b0000000-0000-4000-8000-000000000012")
     page.wait_for_timeout(200)
     body = page.inner_text("main")
-    check("Fallback ke BM dengan label 'Not translated yet'", "Hantar laporan insiden" in body and EN["i18n.notTranslated"] in body)
+    check("Fallback ke BM dengan label 'Not translated yet'", "hantar laporan insiden" in body.lower() and EN["i18n.notTranslated"] in body)
     ctx.close()
 
     # ---------------- guest browsing, step mode, zoom, video ----------------

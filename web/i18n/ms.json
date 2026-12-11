@@ -38,7 +38,7 @@
   "product.noneBody": "Belum ada tutorial untuk produk ini. Nak cadangkan topik?",
   "tutorial.stepCount": "{n} langkah",
   "tutorial.stepCount.one": "1 langkah",
-  "tutorial.hasVideo": "Video",
+  "tutorial.hasVideo": "Ada video",
   "tutorial.new": "Baru",
   "tutorial.watched": "Dah faham",
   "tutorial.number": "Tutorial {n}",
@@ -400,5 +400,6 @@
   "faq.q3": "Video tak keluar, kenapa?",
   "faq.a3": "Video dimainkan dari YouTube. Semak sambungan internet, atau buka video terus di YouTube.",
   "faq.q4": "Macam mana nak minta tutorial baru?",
-  "faq.a4": "Tekan \"Cadang tutorial\" di bawah halaman ini, atau hubungi support melalui WhatsApp."
+  "faq.a4": "Tekan \"Cadang tutorial\" di bawah halaman ini, atau hubungi support melalui WhatsApp.",
+  "tutorial.minutes": "± {n} minit"
 }
