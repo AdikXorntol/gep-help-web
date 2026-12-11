@@ -1,0 +1,4 @@
+home (median of 3, performance runs [76, 97, 98]): {'performance': 97, 'accessibility': 100, 'best-practices': 100}  LCP 2.3 s, TBT 0 ms, CLS 0.001
+tutorial (median of 3, performance runs [99, 99, 99]): {'performance': 99, 'accessibility': 100, 'best-practices': 100}  LCP 2.1 s, TBT 0 ms, CLS 0.001
+product (median of 3, performance runs [99, 99, 99]): {'performance': 99, 'accessibility': 100, 'best-practices': 100}  LCP 2.0 s, TBT 0 ms, CLS 0
+LIGHTHOUSE OK (Performance and Accessibility >= 90 on every page)

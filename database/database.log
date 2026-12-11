@@ -1,0 +1,84 @@
+schema.sql pass 1: OK
+schema.sql pass 2: OK
+psql:/home/runner/work/gep-help-web/gep-help-web/supabase/test-rls.sql:9: NOTICE:  schema "pg_temp" does not exist, skipping
+1 | Profil dicipta automatik semasa daftar | LULUS
+2 | Pengguna baharu menjadi staf | LULUS
+3 | Tetamu boleh lihat tutorial terbit | LULUS
+4 | Tetamu tidak nampak draf | LULUS
+5 | Tetamu boleh lihat langkah tutorial terbit | LULUS
+6 | Tetamu tidak nampak tutorial staf sahaja | LULUS
+7 | Tetamu tidak nampak langkah tutorial staf | LULUS
+8 | Tetamu tidak boleh tambah tutorial | LULUS
+9 | Tetamu tidak boleh baca profil | LULUS
+10 | Tetamu tidak boleh baca nota | LULUS
+11 | Pengguna log masuk nampak tutorial untuk semua | LULUS
+12 | Staf tidak boleh jadikan diri admin | LULUS
+13 | Staf boleh tanda tutorial dah faham | LULUS
+14 | Staf nampak tutorial staf sahaja | LULUS
+15 | Staf nampak langkah tutorial staf | LULUS
+16 | Staf tidak boleh edit tutorial | LULUS
+17 | Staf tidak nampak draf | LULUS
+18 | Staf tidak boleh padam produk | LULUS
+19 | Staf tidak boleh jadikan diri admin | LULUS
+20 | Staf boleh tukar bahasa sendiri | LULUS
+21 | Staf tidak boleh ubah profil orang lain | LULUS
+22 | Staf hanya nampak profil sendiri | LULUS
+23 | Staf boleh simpan nota sendiri | LULUS
+24 | Staf tidak boleh baca nota orang lain | LULUS
+25 | Staf tidak boleh tulis nota atas nama orang lain | LULUS
+26 | Staf boleh tanda kegemaran | LULUS
+27 | Staf boleh bertanya tetapi tidak boleh menjawab | LULUS
+28 | Nama penanya diisi automatik | LULUS
+29 | Staf boleh hantar cadangan (status kekal baru) | LULUS
+30 | Pengguna lain tidak nampak cadangan orang lain | LULUS
+31 | Staf boleh laporkan masalah | LULUS
+32 | Staf tidak boleh ubah tetapan | LULUS
+33 | Staf tidak boleh muat naik gambar | LULUS
+34 | Intern tidak boleh padam produk | LULUS
+35 | Intern tidak nampak draf | LULUS
+36 | Intern tidak boleh tambah tutorial | LULUS
+37 | Intern tidak boleh ubah tutorial | LULUS
+38 | Peranan editor tidak wujud lagi | LULUS
+39 | Pautan gambar luar ditolak | LULUS
+40 | Admin boleh muat naik gambar | LULUS
+41 | Tidak boleh mohon peranan editor | LULUS
+42 | Intern boleh mohon jadi admin (status kekal baru) | LULUS
+43 | Hanya satu permohonan menunggu pada satu masa | LULUS
+44 | Pemohon tidak boleh meluluskan permohonan sendiri | LULUS
+45 | Tidak boleh memohon atas nama orang lain | LULUS
+46 | Tidak boleh mohon peranan yang sudah dimiliki | LULUS
+47 | Pengguna tidak nampak permohonan orang lain | LULUS
+48 | Intern lain juga boleh mohon jadi admin | LULUS
+49 | Pemohon boleh batalkan permohonan yang menunggu | LULUS
+50 | Intern tidak boleh meluluskan permohonan | LULUS
+51 | Admin nampak semua permohonan | LULUS
+52 | Admin meluluskan: peranan pemohon dinaikkan | LULUS
+53 | Permohonan yang sudah diproses tidak boleh diubah | LULUS
+54 | Admin menolak: peranan kekal | LULUS
+55 | Kelulusan tidak menurunkan pengguna yang sudah lebih tinggi | LULUS
+56 | Admin boleh menerbitkan | LULUS
+57 | Admin boleh menjawab soalan | LULUS
+58 | Admin nampak semua cadangan | LULUS
+59 | Admin boleh tukar peranan pengguna | LULUS
+60 | Admin boleh ubah tetapan | LULUS
+61 | Admin boleh ubah teks laman utama | LULUS
+62 | Intern tidak boleh ubah teks laman utama | LULUS
+63 | Teks mesti objek JSON | LULUS
+64 | Tetamu nampak soalan lazim permulaan | LULUS
+65 | Admin boleh tambah soalan lazim | LULUS
+66 | Intern tidak boleh tambah soalan lazim | LULUS
+67 | Intern tidak boleh ubah soalan lazim | LULUS
+68 | Intern tidak boleh padam soalan lazim | LULUS
+69 | Admin boleh padam soalan lazim | LULUS
+70 | Bila log masuk diwajibkan, tetamu tidak nampak soalan lazim | LULUS
+71 | Bila log masuk diwajibkan, tetamu tidak nampak tutorial | LULUS
+72 | Bila log masuk diwajibkan, staf masih nampak tutorial | LULUS
+73 | Peranan pengawal tidak wujud lagi | LULUS
+74 | Bila log masuk diwajibkan, tetamu tetap tidak nampak tutorial staf | LULUS
+75 | Tetamu tidak boleh padam akaun | LULUS
+76 | Intern tidak boleh padam akaun orang lain | LULUS
+77 | Admin terakhir tidak boleh padam akaun sendiri | LULUS
+78 | Admin tidak boleh padam akaun admin lain | LULUS
+79 | Pengguna boleh padam akaun sendiri (data peribadi ikut dipadam) | LULUS
+80 | Admin boleh padam akaun intern | LULUS
+RLS: 80 / 80 LULUS
