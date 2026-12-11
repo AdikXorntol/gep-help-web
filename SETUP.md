@@ -93,6 +93,8 @@ Siap! Anda boleh mula menambah tutorial.
 - **Permohonan peranan:** pengguna boleh mohon menjadi Editor atau Admin di **Akaun saya → Peranan anda → Mohon peranan lain**. Admin nampak permohonan di **Panel admin → Pengguna** (ada nombor merah pada tab) dan tekan **Luluskan** atau **Tolak**. Bila diluluskan, peranan berubah serta-merta.
 - **Tutorial untuk staf sahaja:** semasa edit tutorial, pilih *Siapa boleh tengok tutorial ini? → Intern sahaja*. Orang yang belum log masuk tidak nampak tutorial itu, langkahnya atau soalan di dalamnya, walaupun mereka ada pautannya. Produk yang hanya ada tutorial staf disembunyikan daripada mereka.
 - **Sembunyikan semua tutorial daripada orang yang belum log masuk:** Panel admin → Tetapan → hidupkan *Wajib log masuk*.
+- **Soalan lazim:** Panel admin → Tetapan → *Soalan lazim* → tambah, ubah, padam atau susun soalan (BM wajib, EN pilihan). Kalau semua dipadam, bahagian itu disembunyikan di laman utama.
+- **Tajuk laman utama dan skrin pembuka:** Panel admin → Tetapan → *Teks laman utama dan skrin pembuka*. Kosongkan medan untuk guna teks asal.
 - **Butang WhatsApp:** Panel admin → Tetapan → nombor WhatsApp support (contoh `60123456789`).
 
 ## Bila website dikemas kini

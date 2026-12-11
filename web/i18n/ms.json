@@ -401,5 +401,20 @@
   "faq.a3": "Video dimainkan dari YouTube. Semak sambungan internet, atau buka video terus di YouTube.",
   "faq.q4": "Macam mana nak minta tutorial baru?",
   "faq.a4": "Tekan \"Cadang tutorial\" di bawah halaman ini, atau hubungi support melalui WhatsApp.",
-  "tutorial.minutes": "± {n} minit"
+  "tutorial.minutes": "± {n} minit",
+  "settings.texts": "Teks laman utama dan skrin pembuka",
+  "settings.textsHint": "Kosongkan medan untuk guna teks asal website (teks kelabu dalam kotak).",
+  "settings.fHome": "Tajuk besar laman utama",
+  "settings.fTitle": "Skrin pembuka {n}: tajuk",
+  "settings.fBody": "Skrin pembuka {n}: penerangan",
+  "faqadm.title": "Soalan lazim",
+  "faqadm.hint": "Soalan ini dipaparkan di bahagian bawah laman utama.",
+  "faqadm.add": "Tambah soalan",
+  "faqadm.edit": "Ubah soalan",
+  "faqadm.q": "Soalan",
+  "faqadm.a": "Jawapan",
+  "faqadm.needMs": "Isi soalan dan jawapan dalam BM.",
+  "faqadm.deleteQ": "Padam soalan ini?",
+  "faqadm.none": "Belum ada soalan. Bahagian soalan lazim disembunyikan di laman utama.",
+  "faqadm.needSchema": "Untuk guna ciri ini, jalankan semula fail schema.sql dalam Supabase (SQL Editor)."
 }

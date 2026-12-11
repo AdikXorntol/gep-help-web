@@ -597,3 +597,8 @@ svg { display: block; }
   .intro .rv { opacity: 1; transform: none; }
   .rail-card:hover, .product.poster:hover, .next-card:hover, .product.poster:hover .chev { transform: none; }
 }
+
+/* admin: common questions list — question on its own line, tools underneath */
+.faq-list li { flex-wrap: wrap; padding: 10px 12px; }
+.faq-list .grow { flex: 1 1 100%; padding: 0; min-height: 0; }
+.faq-list .updown { margin-left: auto; }

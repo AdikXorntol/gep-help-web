@@ -73,6 +73,8 @@
   };
   I.text = function (row, base) { return I.pick(row, base).text; };
 
+  // The built-in text for one language (empty if that language is not loaded yet).
+  I.tIn = function (lang, key) { return (dict[lang] && dict[lang][key]) || ''; };
   I.keys = function (lang) { return Object.keys(dict[lang] || {}); };
 
   window.GEPI = I;

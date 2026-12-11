@@ -247,8 +247,30 @@ begin
     r := pg_temp.sebagai(u_admin, 'update public.tetapan set whatsapp = ''60123456789'' where id = 1');
     hasil := hasil || array['Admin boleh ubah tetapan', case when (select whatsapp from public.tetapan where id = 1) = '60123456789' then 'LULUS' else 'GAGAL (' || r || ')' end];
 
+    -- ---------------- Teks boleh ubah + soalan lazim ----------------
+    r := pg_temp.sebagai(u_admin, 'update public.tetapan set teks = ''{"home.title": {"ms": "Hai intern!", "en": "Hi interns!"}}''::jsonb where id = 1');
+    hasil := hasil || array['Admin boleh ubah teks laman utama', case when (select teks->'home.title'->>'ms' from public.tetapan where id = 1) = 'Hai intern!' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_staf, 'update public.tetapan set teks = ''{}''::jsonb where id = 1');
+    hasil := hasil || array['Intern tidak boleh ubah teks laman utama', case when (select teks->'home.title'->>'ms' from public.tetapan where id = 1) = 'Hai intern!' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_admin, 'update public.tetapan set teks = ''[1,2]''::jsonb where id = 1');
+    hasil := hasil || array['Teks mesti objek JSON', case when r like 'ralat:%' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(null, 'select 1 from public.soalan_lazim');
+    hasil := hasil || array['Tetamu nampak soalan lazim permulaan', case when r = 'ok:4' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_admin, 'insert into public.soalan_lazim (soalan_ms, jawapan_ms, susunan) values (''Soalan ujian?'', ''Jawapan ujian.'', 9)');
+    hasil := hasil || array['Admin boleh tambah soalan lazim', case when r = 'ok:1' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_edit, 'insert into public.soalan_lazim (soalan_ms, jawapan_ms) values (''Cubaan?'', ''Tidak.'')');
+    hasil := hasil || array['Editor tidak boleh tambah soalan lazim', case when r like 'ralat:%' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_staf, 'update public.soalan_lazim set soalan_ms = ''Diubah'' where soalan_ms = ''Soalan ujian?''');
+    hasil := hasil || array['Intern tidak boleh ubah soalan lazim', case when (select count(*) from public.soalan_lazim where soalan_ms = 'Diubah') = 0 then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_staf, 'delete from public.soalan_lazim');
+    hasil := hasil || array['Intern tidak boleh padam soalan lazim', case when (select count(*) from public.soalan_lazim) = 5 then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_admin, 'delete from public.soalan_lazim where soalan_ms = ''Soalan ujian?''');
+    hasil := hasil || array['Admin boleh padam soalan lazim', case when r = 'ok:1' then 'LULUS' else 'GAGAL (' || r || ')' end];
+
     -- ---------------- Wajib log masuk ----------------
     update public.tetapan set wajib_log_masuk = true where id = 1;
+    r := pg_temp.sebagai(null, 'select 1 from public.soalan_lazim');
+    hasil := hasil || array['Bila log masuk diwajibkan, tetamu tidak nampak soalan lazim', case when r = 'ok:0' then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(null, format('select 1 from public.tutorial where id = %L', t_pub));
     hasil := hasil || array['Bila log masuk diwajibkan, tetamu tidak nampak tutorial', case when r = 'ok:0' then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_staf, format('select 1 from public.tutorial where id = %L', t_pub));

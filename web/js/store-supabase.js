@@ -198,9 +198,17 @@
         throw err;
       });
     };
+    // Older databases (schema.sql not re-run yet) have no "teks" column: fall back to the basic columns.
+    function selectSettings() {
+      return sb.from('tetapan').select('whatsapp,wajib_log_masuk,teks').eq('id', 1).maybeSingle().then(must).catch(function (err) {
+        if (err.code === 'network') throw err;
+        return sb.from('tetapan').select('whatsapp,wajib_log_masuk').eq('id', 1).maybeSingle().then(must);
+      });
+    }
     S.loadSettings = function () {
-      return sb.from('tetapan').select('whatsapp,wajib_log_masuk').eq('id', 1).maybeSingle().then(must).then(function (s) {
+      return selectSettings().then(function (s) {
         s = s || { whatsapp: '', wajib_log_masuk: false };
+        if (!s.teks || typeof s.teks !== 'object') s.teks = {};
         U.local.set('gep_cache_settings', s);
         return s;
       }, function (err) {
@@ -209,9 +217,32 @@
       });
     };
     S.saveSettings = function (s) {
-      return sb.from('tetapan').update({ whatsapp: s.whatsapp, wajib_log_masuk: !!s.wajib_log_masuk })
-        .eq('id', 1).select('whatsapp,wajib_log_masuk').single().then(must);
+      var row = {};
+      if (s.whatsapp !== undefined) row.whatsapp = s.whatsapp;
+      if (s.wajib_log_masuk !== undefined) row.wajib_log_masuk = !!s.wajib_log_masuk;
+      if (s.teks !== undefined) row.teks = s.teks;
+      return sb.from('tetapan').update(row).eq('id', 1).select('*').single().then(must).then(function (r) {
+        if (!r.teks || typeof r.teks !== 'object') r.teks = {};
+        U.local.set('gep_cache_settings', r);
+        return r;
+      });
     };
+
+    /* ---------------- common questions (FAQ) ---------------- */
+    var FAQ_COLS = ['soalan_ms', 'soalan_en', 'jawapan_ms', 'jawapan_en', 'susunan'];
+    // null = no FAQ table yet (schema.sql not re-run): the site then shows its built-in questions.
+    S.listFaq = function () {
+      return sb.from('soalan_lazim').select('*').order('susunan').then(must).then(function (rows) {
+        rows = rows || [];
+        U.local.set('gep_cache_faq', rows);
+        return rows;
+      }, function (err) {
+        if (err.code === 'network') return U.local.get('gep_cache_faq', null);
+        return null;
+      });
+    };
+    S.saveFaq = function (q) { return save('soalan_lazim', FAQ_COLS, q); };
+    S.deleteFaq = function (id) { return del('soalan_lazim', id); };
 
     var PRODUK_COLS = ['kod', 'nama_ms', 'nama_en', 'keterangan_ms', 'keterangan_en', 'warna', 'susunan'];
     var TUTORIAL_COLS = ['produk_id', 'tajuk_ms', 'tajuk_en', 'ringkasan_ms', 'ringkasan_en', 'video_url_ms', 'video_url_en', 'status', 'audiens', 'susunan'];
@@ -259,7 +290,7 @@
       return del('langkah', l.id).then(function () { return S.removeImages([l.gambar_path]); });
     };
     S.reorder = function (table, ids) {
-      if (['produk', 'tutorial', 'langkah'].indexOf(table) < 0) return Promise.reject(StoreError('invalid'));
+      if (['produk', 'tutorial', 'langkah', 'soalan_lazim'].indexOf(table) < 0) return Promise.reject(StoreError('invalid'));
       return Promise.all(ids.map(function (id, i) {
         return sb.from(table).update({ susunan: i + 1 }).eq('id', id).select('id').then(must);
       }));

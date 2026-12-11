@@ -27,6 +27,25 @@ create table if not exists public.tetapan (
   dikemas_kini     timestamptz not null default now()
 );
 
+-- Teks laman utama dan skrin pembuka yang admin boleh ubah. Kosong = guna teks asal website.
+-- Bentuk: {"home.title": {"ms": "...", "en": "..."}, "welcome.1.title": {...}, ...}
+alter table public.tetapan add column if not exists teks jsonb not null default '{}'::jsonb;
+alter table public.tetapan drop constraint if exists tetapan_teks_check;
+alter table public.tetapan add constraint tetapan_teks_check
+  check (jsonb_typeof(teks) = 'object' and pg_column_size(teks) < 16000);
+
+-- Soalan lazim (FAQ) di laman utama; admin urus dalam Panel admin -> Tetapan.
+create table if not exists public.soalan_lazim (
+  id          uuid primary key default gen_random_uuid(),
+  soalan_ms   text not null check (char_length(soalan_ms) between 1 and 200),
+  soalan_en   text not null default '' check (char_length(soalan_en) <= 200),
+  jawapan_ms  text not null check (char_length(jawapan_ms) between 1 and 1500),
+  jawapan_en  text not null default '' check (char_length(jawapan_en) <= 1500),
+  susunan     integer not null default 0,
+  dicipta     timestamptz not null default now(),
+  dikemas_kini timestamptz not null default now()
+);
+
 create table if not exists public.produk (
   id             uuid primary key default gen_random_uuid(),
   kod            text not null check (kod ~ '^[A-Z0-9]{1,6}$'),
@@ -226,7 +245,7 @@ $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles', 'tetapan', 'produk', 'tutorial', 'langkah', 'nota', 'soalan', 'cadangan', 'laporan', 'permohonan_peranan']
+  foreach t in array array['profiles', 'tetapan', 'produk', 'tutorial', 'langkah', 'nota', 'soalan', 'cadangan', 'laporan', 'permohonan_peranan', 'soalan_lazim']
   loop
     execute format('drop trigger if exists set_dikemas_kini on public.%I', t);
     execute format('create trigger set_dikemas_kini before update on public.%I
@@ -491,10 +510,11 @@ grant usage on schema public to anon, authenticated;
 
 revoke all on public.profiles, public.tetapan, public.produk, public.tutorial, public.langkah,
   public.nota, public.kegemaran, public.ditonton, public.soalan, public.cadangan, public.laporan,
-  public.permohonan_peranan
+  public.permohonan_peranan, public.soalan_lazim
   from anon, authenticated;
 
-grant select on public.tetapan, public.produk, public.tutorial, public.langkah to anon, authenticated;
+grant select on public.tetapan, public.produk, public.tutorial, public.langkah, public.soalan_lazim to anon, authenticated;
+grant insert, update, delete on public.soalan_lazim to authenticated;
 grant update on public.tetapan to authenticated;
 grant insert, update, delete on public.produk, public.tutorial, public.langkah to authenticated;
 grant select, update on public.profiles to authenticated;
@@ -522,6 +542,7 @@ alter table public.soalan    enable row level security;
 alter table public.cadangan  enable row level security;
 alter table public.laporan   enable row level security;
 alter table public.permohonan_peranan enable row level security;
+alter table public.soalan_lazim enable row level security;
 
 -- Buang dasar lama supaya fail ini boleh dijalankan semula
 do $$
@@ -531,7 +552,7 @@ begin
     select policyname, tablename from pg_policies
     where schemaname = 'public'
       and tablename in ('profiles', 'tetapan', 'produk', 'tutorial', 'langkah', 'nota', 'kegemaran',
-                        'ditonton', 'soalan', 'cadangan', 'laporan', 'permohonan_peranan')
+                        'ditonton', 'soalan', 'cadangan', 'laporan', 'permohonan_peranan', 'soalan_lazim')
   loop
     execute format('drop policy if exists %I on public.%I', r.policyname, r.tablename);
   end loop;
@@ -549,6 +570,16 @@ create policy profil_ubah on public.profiles for update to authenticated
 create policy tetapan_baca on public.tetapan for select to anon, authenticated using (true);
 create policy tetapan_ubah on public.tetapan for update to authenticated
   using ((select public.ialah_admin())) with check ((select public.ialah_admin()));
+
+-- soalan_lazim: dibaca semua (kecuali tetamu bila log masuk diwajibkan); admin sahaja tulis
+create policy faq_baca on public.soalan_lazim for select to anon, authenticated
+  using ((select auth.uid()) is not null or not (select public.wajib_log_masuk()));
+create policy faq_tambah on public.soalan_lazim for insert to authenticated
+  with check ((select public.ialah_admin()));
+create policy faq_ubah on public.soalan_lazim for update to authenticated
+  using ((select public.ialah_admin())) with check ((select public.ialah_admin()));
+create policy faq_padam on public.soalan_lazim for delete to authenticated
+  using ((select public.ialah_admin()));
 
 -- produk: dibaca semua (kecuali tetamu bila log masuk diwajibkan); admin sahaja tulis
 create policy produk_baca on public.produk for select to anon, authenticated
@@ -677,6 +708,24 @@ create policy gep_langkah_padam on storage.objects for delete to authenticated
 -- ---------------------------------------------------------------------
 
 insert into public.tetapan (id) values (1) on conflict (id) do nothing;
+
+-- Soalan lazim permulaan (sekali sahaja; admin boleh ubah atau padam kemudian).
+insert into public.soalan_lazim (soalan_ms, soalan_en, jawapan_ms, jawapan_en, susunan)
+select v.* from (values
+  ('Perlu log masuk ke untuk tengok tutorial?', 'Do I need to sign in to view tutorials?',
+   'Kebanyakan tutorial boleh dibuka tanpa log masuk. Log masuk untuk simpan kegemaran, nota dan tanda "Dah faham", dan untuk tengok tutorial intern sahaja.',
+   'Most tutorials open without signing in. Sign in to keep favourites, notes and "Got it" marks, and to see intern-only tutorials.', 1),
+  ('Boleh guna bila tiada internet?', 'Can I use it without internet?',
+   'Boleh. Tutorial yang pernah dibuka disimpan dalam telefon dan boleh dibuka semula tanpa internet. Video perlukan internet.',
+   'Yes. Tutorials you have opened are kept on your phone and open again without internet. Videos need internet.', 2),
+  ('Video tak keluar, kenapa?', 'Why won''t a video play?',
+   'Video dimainkan dari YouTube. Semak sambungan internet, atau buka video terus di YouTube.',
+   'Videos play from YouTube. Check your internet connection, or open the video in YouTube directly.', 3),
+  ('Macam mana nak minta tutorial baru?', 'How do I ask for a new tutorial?',
+   'Tekan "Cadang tutorial" di bawah halaman ini, atau hubungi support melalui WhatsApp.',
+   'Tap "Suggest a tutorial" at the bottom of this page, or contact support on WhatsApp.', 4)
+) as v(soalan_ms, soalan_en, jawapan_ms, jawapan_en, susunan)
+where not exists (select 1 from public.soalan_lazim);
 
 do $$
 declare

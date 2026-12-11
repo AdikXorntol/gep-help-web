@@ -6,7 +6,7 @@
   function S() { return app.S; }
 
   var adm = { filter: 'semua', inbox: null, inboxTab: 'soalan', users: null, orphans: null, ftab: 'ms', loadingInbox: false, loadingUsers: false };
-  var VERSION = '1.5.1';
+  var VERSION = '1.6.0';
 
   function langComplete(tu, lang) {
     if (!String(tu['tajuk_' + lang] || '').trim()) return false;
@@ -752,6 +752,7 @@
       '<div class="field"><label for="set-wa">' + esc(t('settings.whatsapp')) + '</label><input id="set-wa" name="whatsapp" inputmode="numeric" maxlength="15" placeholder="60123456789" value="' + esc(s.whatsapp || '') + '"><small class="hint">' + esc(t('settings.whatsappHint')) + '</small></div>' +
       '<label class="switch"><input type="checkbox" name="wajib" id="set-wajib"' + (s.wajib_log_masuk ? ' checked' : '') + '><span class="track" aria-hidden="true"></span><span><b>' + esc(t('settings.requireLogin')) + '</b><small>' + esc(t('settings.requireLoginHint')) + '</small></span></label>' +
       '<p class="err" role="alert"></p><div class="btn-row"><button type="submit" class="btn primary">' + esc(t('form.save')) + '</button></div></form>';
+    h += textsForm() + faqAdmin();
     h += '<section class="box"><h2>' + svg('image', 'h-ic') + esc(t('settings.orphans')) + '</h2><p class="muted">' + esc(t('settings.orphansHint')) + '</p>';
     if (adm.orphans === 'loading') h += '<p class="muted" aria-busy="true">' + esc(t('state.loading')) + '</p>';
     else if (Array.isArray(adm.orphans)) {
@@ -763,6 +764,106 @@
       esc(t('settings.mode')) + ': <b>' + esc(S().mode === 'demo' ? t('settings.modeDemo') : 'Supabase') + '</b><br>' + esc(t('settings.version')) + ': ' + VERSION + '</p></section>';
     return h;
   }
+  /* ---------- home + welcome texts ---------- */
+  function textField(key, l) {
+    var cur = ((st.settings.teks || {})[key] || {})[l] || '';
+    var m = /^welcome\.(\d)\.(title|body)$/.exec(key);
+    var label = m ? t(m[2] === 'title' ? 'settings.fTitle' : 'settings.fBody', { n: m[1] }) : t('settings.fHome');
+    var id = 'tx-' + key.replace(/\./g, '-') + '-' + l, long = /body$/.test(key);
+    var ph = I.tIn(l, key);
+    return '<div class="field"><label for="' + id + '">' + esc(label) + ' (' + (l === 'ms' ? 'BM' : 'EN') + ')</label>' +
+      (long ? '<textarea id="' + id + '" name="' + esc(key + '|' + l) + '" rows="3" maxlength="240" placeholder="' + esc(ph) + '">' + esc(cur) + '</textarea>'
+            : '<input id="' + id + '" name="' + esc(key + '|' + l) + '" maxlength="80" placeholder="' + esc(ph) + '" value="' + esc(cur) + '">') + '</div>';
+  }
+  function textsForm() {
+    return '<form class="box" data-form="adm-texts" novalidate><h2>' + svg('edit', 'h-ic') + esc(t('settings.texts')) + '</h2>' +
+      '<p class="muted">' + esc(t('settings.textsHint')) + '</p>' + langTabs('tx', 'ms') +
+      ['ms', 'en'].map(function (l) {
+        return '<div class="lpane" data-lp="tx-' + l + '"' + (l !== 'ms' ? ' hidden' : '') + '>' + app.EDITABLE.map(function (k) { return textField(k, l); }).join('') + '</div>';
+      }).join('') +
+      '<p class="err" role="alert"></p><div class="btn-row"><button type="submit" class="btn primary">' + esc(t('form.save')) + '</button></div></form>';
+  }
+  app.FORM['adm-texts'] = function (f) {
+    var err = f.querySelector('.err'), teks = {};
+    app.EDITABLE.forEach(function (k) {
+      ['ms', 'en'].forEach(function (l) {
+        var el = f.elements[k + '|' + l], v = el ? el.value.trim() : '';
+        if (v) { teks[k] = teks[k] || {}; teks[k][l] = v; }
+      });
+    });
+    var btn = f.querySelector('[type=submit]');
+    H.busy(btn, true);
+    S().saveSettings({ teks: teks }).then(function (s) {
+      st.settings = s; app.toast(t('form.saved')); app.render();
+    }, function (e) { H.busy(btn, false); err.textContent = H.errText(e) + ' ' + t('faqadm.needSchema'); });
+  };
+
+  /* ---------- common questions (FAQ) ---------- */
+  function faqAdmin() {
+    var h = '<section class="box" id="faq-admin"><div class="box-head"><h2>' + svg('help', 'h-ic') + esc(t('faqadm.title')) + '</h2></div>' +
+      '<p class="muted">' + esc(t('faqadm.hint')) + '</p>';
+    if (!Array.isArray(st.faq)) return h + '<div class="note-box">' + svg('info') + '<span>' + esc(t('faqadm.needSchema')) + '</span></div></section>';
+    var list = st.faq;
+    if (!list.length) h += '<p class="adm-none muted">' + esc(t('faqadm.none')) + '</p>';
+    else {
+      h += '<ul class="adm-list faq-list">' + list.map(function (q, i) {
+        var en = !!String(q.soalan_en || '').trim() && !!String(q.jawapan_en || '').trim();
+        return '<li><span class="grow adm-row"><span class="l-title">' + esc(H.txt(q, 'soalan')) + '</span>' +
+          '<span class="chips"><span class="tr ' + (en ? 'ok' : 'no') + '">EN ' + (en ? '✓' : '✗') + '</span></span></span>' +
+          '<span class="updown"><button type="button" class="mini icon" data-act="adm-faq-move" data-id="' + esc(q.id) + '" data-dir="-1" aria-label="' + esc(t('admin.moveUp')) + '"' + (i === 0 ? ' disabled' : '') + '>' + svg('up') + '</button>' +
+          '<button type="button" class="mini icon" data-act="adm-faq-move" data-id="' + esc(q.id) + '" data-dir="1" aria-label="' + esc(t('admin.moveDown')) + '"' + (i === list.length - 1 ? ' disabled' : '') + '>' + svg('down') + '</button>' +
+          '<button type="button" class="mini icon" data-act="adm-faq-edit" data-id="' + esc(q.id) + '" aria-label="' + esc(t('admin.edit')) + '">' + svg('edit') + '</button>' +
+          '<button type="button" class="mini icon danger" data-act="adm-faq-del" data-id="' + esc(q.id) + '" aria-label="' + esc(t('admin.delete')) + '">' + svg('trash') + '</button></span></li>';
+      }).join('') + '</ul>';
+    }
+    return h + '<button type="button" class="add-btn" data-act="adm-faq-edit">' + svg('plus') + esc(t('faqadm.add')) + '</button></section>';
+  }
+  function faqById(id) { return (st.faq || []).filter(function (q) { return q.id === id; })[0] || null; }
+  app.ACT['adm-faq-edit'] = function (el) {
+    var q = el.dataset.id ? faqById(el.dataset.id) : null;
+    app.sheet({
+      title: q ? t('faqadm.edit') : t('faqadm.add'),
+      body: function () {
+        return '<form data-form="adm-faq" data-id="' + esc(q ? q.id : '') + '" novalidate>' + langTabs('fq', 'ms') +
+          ['ms', 'en'].map(function (l) {
+            var L = l === 'ms' ? 'BM' : 'EN', req = l === 'ms' ? ' *' : '';
+            return '<div class="lpane" data-lp="fq-' + l + '"' + (l !== 'ms' ? ' hidden' : '') + '>' +
+              '<div class="field"><label for="fq-q-' + l + '">' + esc(t('faqadm.q')) + ' (' + L + ')' + req + '</label><input id="fq-q-' + l + '" name="soalan_' + l + '" maxlength="200" value="' + esc(q ? q['soalan_' + l] : '') + '"></div>' +
+              '<div class="field"><label for="fq-a-' + l + '">' + esc(t('faqadm.a')) + ' (' + L + ')' + req + '</label><textarea id="fq-a-' + l + '" name="jawapan_' + l + '" rows="4" maxlength="1500">' + esc(q ? q['jawapan_' + l] : '') + '</textarea></div>' +
+              (l === 'en' ? '<small class="hint">' + esc(t('admin.enOptional')) + '</small>' : '') + '</div>';
+          }).join('') +
+          '<p class="err" role="alert"></p><div class="btn-row"><button type="button" class="btn" data-act="close">' + esc(t('form.cancel')) + '</button><button type="submit" class="btn primary">' + esc(t('form.save')) + '</button></div></form>';
+      }
+    });
+  };
+  app.FORM['adm-faq'] = function (f) {
+    var err = f.querySelector('.err');
+    var row = { soalan_ms: f.soalan_ms.value.trim(), soalan_en: f.soalan_en.value.trim(), jawapan_ms: f.jawapan_ms.value.trim(), jawapan_en: f.jawapan_en.value.trim() };
+    if (!row.soalan_ms || !row.jawapan_ms) { err.textContent = t('faqadm.needMs'); showPane(f, 'fq', 'ms'); (row.soalan_ms ? f.jawapan_ms : f.soalan_ms).focus(); return; }
+    if (f.dataset.id) row.id = f.dataset.id; else row.susunan = (st.faq || []).length + 1;
+    var btn = f.querySelector('[type=submit]');
+    H.busy(btn, true);
+    S().saveFaq(row).then(function () {
+      app.closeLayer(app.layerOf(f));
+      return app.refresh().then(function () { app.toast(t('form.saved')); });
+    }, function (e) { H.busy(btn, false); err.textContent = H.errText(e); });
+  };
+  app.ACT['adm-faq-del'] = function (el) {
+    var q = faqById(el.dataset.id); if (!q) return;
+    app.confirm({ title: t('faqadm.deleteQ'), body: H.txt(q, 'soalan'), yes: t('admin.delete'), danger: true }).then(function (ok) {
+      if (!ok) return;
+      S().deleteFaq(q.id).then(function () { return app.refresh().then(function () { app.toast(t('form.deleted')); }); }, function (e) { app.toast(H.errText(e), 'err'); });
+    });
+  };
+  app.ACT['adm-faq-move'] = function (el) {
+    var ids = moveIn(st.faq || [], el.dataset.id, +el.dataset.dir);
+    if (!ids) return;
+    ids.forEach(function (id, i) { var q = faqById(id); if (q) q.susunan = i + 1; });
+    st.faq.sort(function (a, b) { return a.susunan - b.susunan; });
+    app.render();
+    S().reorder('soalan_lazim', ids).then(function () { app.toast(t('admin.orderSaved')); }, function (e) { app.toast(H.errText(e), 'err'); return app.refresh(); });
+  };
+
   app.FORM['adm-settings'] = function (f) {
     var err = f.querySelector('.err');
     var wa = f.whatsapp.value.replace(/[\s+\-()]/g, '');
@@ -770,6 +871,7 @@
     var btn = f.querySelector('[type=submit]');
     H.busy(btn, true);
     S().saveSettings({ whatsapp: wa, wajib_log_masuk: f.wajib.checked }).then(function (s) {
+      if (!s.teks) s.teks = st.settings.teks || {};
       st.settings = s; app.toast(t('form.saved')); app.render();
     }, function (e) { H.busy(btn, false); err.textContent = H.errText(e); });
   };

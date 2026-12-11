@@ -25,6 +25,13 @@
   function staffOnly(tu) { return tu && tu.audiens === 'staf'; }
   function pick(row, base) { return I.pick(row, base); }
   function txt(row, base) { return I.text(row, base); }
+  // Texts the admin can change in Settings (home headline, welcome slides). Empty = the built-in text.
+  var EDITABLE = ['home.title', 'welcome.1.title', 'welcome.1.body', 'welcome.2.title', 'welcome.2.body', 'welcome.3.title', 'welcome.3.body'];
+  function tx(key) {
+    var o = (st.settings && st.settings.teks) || {}, v = o[key] || {};
+    return String(v[I.lang] || '').trim() || t(key);
+  }
+  app.EDITABLE = EDITABLE;
   function missingTag(p) { return p.missing ? ' <span class="untr" lang="' + I.lang + '">' + esc(t('i18n.notTranslated')) + '</span>' : ''; }
   function errText(err) {
     var e = S && S.classify ? S.classify(err) : err;
@@ -95,7 +102,9 @@
     var cat = S.loadCatalog();
     var settings = S.loadSettings().catch(function () { return st.settings; });
     var mine = S.loadMine().catch(function () { return { nota: {}, kegemaran: [], ditonton: [] }; });
-    return Promise.all([cat, settings, mine, who]).then(function (r) {
+    var faqs = S.listFaq ? S.listFaq().catch(function () { return null; }) : Promise.resolve(null);
+    return Promise.all([cat, settings, mine, who, faqs]).then(function (r) {
+      st.faq = r[4];
       indexCatalog(r[0]);
       st.settings = r[1] || st.settings;
       st.mine = r[2];
@@ -324,7 +333,7 @@
     if (intro) st.homeIntroDone = true;
     var h = '<header class="mast hero' + (intro ? ' intro' : '') + '"><div class="mast-in"><div class="brand">' + U.BRAND + '<span class="brand-name">GEP Guide</span><span class="sp"></span>' + searchKey() + langToggle() + accountBtn() + '</div>' +
       '<p class="greet">' + esc(greeting()) + (me() && me().nama ? ', ' + esc(me().nama.split(' ')[0]) : '') + '</p>' +
-      '<h1>' + esc(t('home.title')) + '</h1>' + heroStats() +
+      '<h1>' + esc(tx('home.title')) + '</h1>' + heroStats() +
       '<form class="search" role="search" data-form="search"><label class="vh" for="q">' + esc(t('search.label')) + '</label>' + svg('search') +
       '<input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(t('search.placeholder')) + '" value="' + esc(st.q) + '"></form>' +
       '</div></header><main class="page' + (intro ? ' intro' : '') + '">' + banners() + '<div id="results" aria-live="polite">' + (st.q.trim() ? searchResults() : homeBody()) + '</div></main>';
@@ -375,11 +384,14 @@
       '<button type="button" class="linkish" data-act="home-tab" data-tab="baru">' + esc(t('home.seeAll')) + '</button></div>' + rail(fresh) + '</section>';
   }
   function faq() {
-    var h = '<section class="block faq"><h2 class="sec-h big">' + esc(t('faq.title')) + '</h2>';
-    [['faq.q1', 'faq.a1'], ['faq.q2', 'faq.a2'], ['faq.q3', 'faq.a3'], ['faq.q4', 'faq.a4']].forEach(function (k) {
-      h += '<details class="rv"><summary>' + esc(t(k[0])) + svg('chev', 'chev') + '</summary><p>' + esc(t(k[1])) + '</p></details>';
-    });
-    return h + '</section>';
+    // st.faq: rows from the database; null when the FAQ table doesn't exist yet (then the built-in questions show).
+    var items = Array.isArray(st.faq)
+      ? st.faq.map(function (r) { return [txt(r, 'soalan'), txt(r, 'jawapan')]; })
+      : [['faq.q1', 'faq.a1'], ['faq.q2', 'faq.a2'], ['faq.q3', 'faq.a3'], ['faq.q4', 'faq.a4']].map(function (k) { return [t(k[0]), t(k[1])]; });
+    if (!items.length) return '';
+    return '<section class="block faq"><h2 class="sec-h big">' + esc(t('faq.title')) + '</h2>' + items.map(function (x) {
+      return '<details class="rv"><summary>' + esc(x[0]) + svg('chev', 'chev') + '</summary><p>' + esc(x[1]) + '</p></details>';
+    }).join('') + '</section>';
   }
 
   var HOME_TABS = [['produk', 'home.tabProducts'], ['fav', 'home.tabFav'], ['baru', 'home.tabNew']];
@@ -949,7 +961,7 @@
           '<button type="button" class="w-skip" data-act="w-done">' + esc(t('welcome.skip')) + '</button></div>' +
           '<div class="w-track" style="transform:translateX(' + (-100 * i) + '%)">' + [1, 2, 3].map(function (k, j) {
             return '<section class="w-slide" aria-hidden="' + (j !== i) + '"' + (j !== i ? ' inert' : '') + '><div class="w-art">' + U.ART[j] + '</div>' +
-              '<h2>' + esc(t('welcome.' + k + '.title')) + '</h2><p>' + esc(t('welcome.' + k + '.body')) + '</p></section>';
+              '<h2>' + esc(tx('welcome.' + k + '.title')) + '</h2><p>' + esc(tx('welcome.' + k + '.body')) + '</p></section>';
           }).join('') + '</div>' +
           '<div class="w-bottom"><div class="dots" aria-hidden="true">' + [0, 1, 2].map(function (j) { return '<span' + (j === i ? ' class="on"' : '') + '></span>'; }).join('') + '</div>' +
           '<p class="vh" aria-live="polite">' + esc(t('step.of', { n: i + 1, total: 3 })) + '</p>' +

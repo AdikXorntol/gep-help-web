@@ -22,13 +22,27 @@
 
   function seed() {
     var db = {
-      tetapan: { whatsapp: '60123456789', wajib_log_masuk: false },
+      tetapan: { whatsapp: '60123456789', wajib_log_masuk: false, teks: {} },
       produk: [
         { id: P.app, kod: 'APP', nama_ms: 'GEP APP', nama_en: 'GEP APP', keterangan_ms: 'App pengawal: pasang, log masuk dan buat rondaan.', keterangan_en: 'The guard app: install, sign in and patrol.', warna: '#D7141E', susunan: 1 },
         { id: P.ops, kod: 'OPS', nama_ms: 'GEP OPS', nama_en: 'GEP OPS', keterangan_ms: 'Konsol penyelia untuk pantau pengawal dan buat laporan.', keterangan_en: 'The supervisor console to monitor guards and build reports.', warna: '#2563B8', susunan: 2 },
         { id: P.lite, kod: 'LITE', nama_ms: 'GEP LITE', nama_en: 'GEP LITE', keterangan_ms: 'Versi ringan untuk daftar masuk dengan cepat.', keterangan_en: 'A lighter version for quick check-ins.', warna: '#2E9A63', susunan: 3 }
       ],
       tutorial: [], langkah: [], nota: [], kegemaran: [], ditonton: [], soalan: [], cadangan: [], laporan: [], permohonan: [],
+      faq: [
+        { id: 'f0000000-0000-4000-8000-000000000001', susunan: 1, soalan_ms: 'Perlu log masuk ke untuk tengok tutorial?', soalan_en: 'Do I need to sign in to view tutorials?',
+          jawapan_ms: 'Kebanyakan tutorial boleh dibuka tanpa log masuk. Log masuk untuk simpan kegemaran, nota dan tanda "Dah faham", dan untuk tengok tutorial intern sahaja.',
+          jawapan_en: 'Most tutorials open without signing in. Sign in to keep favourites, notes and "Got it" marks, and to see intern-only tutorials.' },
+        { id: 'f0000000-0000-4000-8000-000000000002', susunan: 2, soalan_ms: 'Boleh guna bila tiada internet?', soalan_en: 'Can I use it without internet?',
+          jawapan_ms: 'Boleh. Tutorial yang pernah dibuka disimpan dalam telefon dan boleh dibuka semula tanpa internet. Video perlukan internet.',
+          jawapan_en: 'Yes. Tutorials you have opened are kept on your phone and open again without internet. Videos need internet.' },
+        { id: 'f0000000-0000-4000-8000-000000000003', susunan: 3, soalan_ms: 'Video tak keluar, kenapa?', soalan_en: "Why won't a video play?",
+          jawapan_ms: 'Video dimainkan dari YouTube. Semak sambungan internet, atau buka video terus di YouTube.',
+          jawapan_en: 'Videos play from YouTube. Check your internet connection, or open the video in YouTube directly.' },
+        { id: 'f0000000-0000-4000-8000-000000000004', susunan: 4, soalan_ms: 'Macam mana nak minta tutorial baru?', soalan_en: 'How do I ask for a new tutorial?',
+          jawapan_ms: 'Tekan "Cadang tutorial" di bawah halaman ini, atau hubungi support melalui WhatsApp.',
+          jawapan_en: 'Tap "Suggest a tutorial" at the bottom of this page, or contact support on WhatsApp.' }
+      ],
       profiles: [clone(USERS.admin), clone(USERS.editor), clone(USERS.staf), clone(USERS.ali)].map(function (u, i) { u.dicipta = daysAgo(90 - i * 20); return u; })
     };
     function tut(id, prod, n, ms, en, sms, sen, status, opts) {
@@ -160,9 +174,34 @@
     S.loadSettings = function () { return later(db.tetapan); };
     S.saveSettings = function (s) {
       if (!isAdmin()) return fail('permission');
-      if (!/^[0-9]{0,15}$/.test(s.whatsapp || '')) return fail('invalid');
-      db.tetapan = { whatsapp: s.whatsapp || '', wajib_log_masuk: !!s.wajib_log_masuk };
+      if (s.whatsapp !== undefined && !/^[0-9]{0,15}$/.test(s.whatsapp || '')) return fail('invalid');
+      if (s.teks !== undefined && (!s.teks || typeof s.teks !== 'object' || Array.isArray(s.teks))) return fail('invalid');
+      db.tetapan = {
+        whatsapp: s.whatsapp !== undefined ? s.whatsapp || '' : db.tetapan.whatsapp,
+        wajib_log_masuk: s.wajib_log_masuk !== undefined ? !!s.wajib_log_masuk : db.tetapan.wajib_log_masuk,
+        teks: s.teks !== undefined ? clone(s.teks) : (db.tetapan.teks || {})
+      };
       return later(db.tetapan);
+    };
+
+    S.listFaq = function () {
+      if (db.tetapan.wajib_log_masuk && !S.me) return later([]);
+      return later(sorted(db.faq));
+    };
+    S.saveFaq = function (q) {
+      if (!isAdmin()) return fail('permission');
+      if (!String(q.soalan_ms || '').trim() || !String(q.jawapan_ms || '').trim()) return fail('invalid');
+      var row = q.id ? find(db.faq, q.id) : null;
+      if (q.id && !row) return fail('notfound');
+      if (!row) { row = { id: U.uid(), dicipta: now(), susunan: db.faq.length + 1 }; db.faq.push(row); }
+      ['soalan_ms', 'soalan_en', 'jawapan_ms', 'jawapan_en', 'susunan'].forEach(function (k) { if (q[k] !== undefined) row[k] = q[k]; });
+      row.dikemas_kini = now();
+      return later(row);
+    };
+    S.deleteFaq = function (id) {
+      if (!isAdmin()) return fail('permission');
+      db.faq = db.faq.filter(function (r) { return r.id !== id; });
+      return later(true);
     };
 
     S.saveProduk = function (p) {
@@ -248,7 +287,8 @@
       return later(true);
     };
     S.reorder = function (table, ids) {
-      if (table === 'produk' ? !isAdmin() : !isEditor()) return fail('permission');
+      if (table === 'soalan_lazim') table = 'faq';
+      if ((table === 'produk' || table === 'faq') ? !isAdmin() : !isEditor()) return fail('permission');
       var list = db[table];
       if (!list) return fail('invalid');
       ids.forEach(function (id, i) {

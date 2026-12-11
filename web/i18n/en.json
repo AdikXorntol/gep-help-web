@@ -401,5 +401,20 @@
   "faq.a3": "Videos play from YouTube. Check your internet connection, or open the video in YouTube directly.",
   "faq.q4": "How do I ask for a new tutorial?",
   "faq.a4": "Tap \"Suggest a tutorial\" at the bottom of this page, or contact support on WhatsApp.",
-  "tutorial.minutes": "~{n} min"
+  "tutorial.minutes": "~{n} min",
+  "settings.texts": "Home page and welcome texts",
+  "settings.textsHint": "Leave a field empty to use the website's original text (the grey text in the box).",
+  "settings.fHome": "Home page headline",
+  "settings.fTitle": "Welcome screen {n}: title",
+  "settings.fBody": "Welcome screen {n}: description",
+  "faqadm.title": "Common questions",
+  "faqadm.hint": "These questions show at the bottom of the home page.",
+  "faqadm.add": "Add question",
+  "faqadm.edit": "Edit question",
+  "faqadm.q": "Question",
+  "faqadm.a": "Answer",
+  "faqadm.needMs": "Fill in the question and answer in BM.",
+  "faqadm.deleteQ": "Delete this question?",
+  "faqadm.none": "No questions yet. The common questions section is hidden on the home page.",
+  "faqadm.needSchema": "To use this, re-run schema.sql in Supabase (SQL Editor)."
 }
