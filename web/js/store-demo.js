@@ -15,7 +15,6 @@
   var P = { app: 'a0000000-0000-4000-8000-000000000001', ops: 'a0000000-0000-4000-8000-000000000002', lite: 'a0000000-0000-4000-8000-000000000003' };
   var USERS = {
     admin: { id: 'd0000000-0000-4000-8000-00000000000a', emel: 'admin@demo.gep', nama: 'Aina (Admin)', peranan: 'admin', bahasa: '' },
-    editor: { id: 'd0000000-0000-4000-8000-00000000000e', emel: 'editor@demo.gep', nama: 'Hafiz (Editor)', peranan: 'editor', bahasa: '' },
     staf: { id: 'd0000000-0000-4000-8000-00000000000s', emel: 'staf@demo.gep', nama: 'Kumar (Intern)', peranan: 'staf', bahasa: '' },
     ali: { id: 'd0000000-0000-4000-8000-00000000000b', emel: 'ali@demo.gep', nama: 'Ali (Intern)', peranan: 'staf', bahasa: '' }
   };
@@ -43,7 +42,7 @@
           jawapan_ms: 'Tekan "Cadang tutorial" di bawah halaman ini, atau hubungi support melalui WhatsApp.',
           jawapan_en: 'Tap "Suggest a tutorial" at the bottom of this page, or contact support on WhatsApp.' }
       ],
-      profiles: [clone(USERS.admin), clone(USERS.editor), clone(USERS.staf), clone(USERS.ali)].map(function (u, i) { u.dicipta = daysAgo(90 - i * 20); return u; })
+      profiles: [clone(USERS.admin), clone(USERS.staf), clone(USERS.ali)].map(function (u, i) { u.dicipta = daysAgo(90 - i * 20); return u; })
     };
     function tut(id, prod, n, ms, en, sms, sen, status, opts) {
       opts = opts || {};
@@ -81,7 +80,7 @@
     step(T.ops1, 2, 'Masukkan ID penyelia dan kata laluan.', 'Enter your supervisor ID and password.', 'img/contoh/ops-2.jpg', [{ t: 'o', x: 50, y: 45, r: 16 }]);
     step(T.ops1, 3, 'Papan pemuka dibuka. Anda sedia memantau.', 'The dashboard opens. You are ready to monitor.', 'img/contoh/ops-3.jpg', []);
     tut(T.ops2, P.ops, 2, 'Pantau pengawal secara langsung', 'Monitor guards live',
-      'Lihat lokasi pengawal dan kemajuan rondaan di peta.', 'See guard locations and patrol progress on the map.', 'draf', { by: USERS.editor.id });
+      'Lihat lokasi pengawal dan kemajuan rondaan di peta.', 'See guard locations and patrol progress on the map.', 'draf', { by: USERS.admin.id });
     step(T.ops2, 1, 'Buka tab Peta di papan pemuka.', 'Open the Map tab on the dashboard.', 'img/contoh/ops-3.jpg', []);
     tut(T.lite1, P.lite, 1, 'Pasang & log masuk GEP LITE', 'Install & sign in to GEP LITE',
       'Muat turun GEP LITE dan log masuk dengan akaun anda.', 'Download GEP LITE and sign in with your account.', 'terbit');
@@ -98,7 +97,7 @@
     db.cadangan.push({ id: U.uid(), user_id: USERS.staf.id, nama: 'Kumar (Intern)', produk_id: P.ops, tajuk: 'Cara eksport laporan ke PDF', butiran: 'Penyelia selalu tanya.', status: 'baru', dicipta: daysAgo(3), dikemas_kini: daysAgo(3) });
     db.laporan.push({ id: U.uid(), user_id: USERS.staf.id, nama: 'Kumar (Intern)', tutorial_id: T.app1, jenis: 'gambar', butiran: 'Gambar langkah 2 nampak lama.', status: 'baru', dicipta: daysAgo(1), dikemas_kini: daysAgo(1) });
     db.kegemaran.push({ user_id: USERS.staf.id, tutorial_id: T.lite1, dicipta: daysAgo(5) });
-    db.permohonan.push({ id: U.uid(), user_id: USERS.ali.id, nama: USERS.ali.nama, emel: USERS.ali.emel, peranan_semasa: 'staf', peranan: 'editor',
+    db.permohonan.push({ id: U.uid(), user_id: USERS.ali.id, nama: USERS.ali.nama, emel: USERS.ali.emel, peranan_semasa: 'staf', peranan: 'admin',
       sebab: 'Saya nak bantu tulis tutorial untuk tapak Bangsar.', status: 'baru', diproses_pada: null, dicipta: daysAgo(1) });
     return db;
   }
@@ -407,8 +406,24 @@
       return later({ soalan: db.soalan.slice().sort(desc), cadangan: db.cadangan.slice().sort(desc), laporan: db.laporan.slice().sort(desc) });
     };
     S.listUsers = function () { return isAdmin() ? later(db.profiles) : fail('permission'); };
+    S.deleteAccount = function (id) {
+      if (!S.me) return fail('permission');
+      var target = id || S.me.id, self = target === S.me.id;
+      var p = find(db.profiles, target);
+      if (!p) return fail('notfound');
+      if (!self && !isAdmin()) return fail('permission');
+      if (!self && p.peranan === 'admin') return fail('admin-account');
+      if (self && p.peranan === 'admin' && db.profiles.filter(function (x) { return x.peranan === 'admin'; }).length <= 1) return fail('last-admin');
+      db.profiles = db.profiles.filter(function (x) { return x.id !== target; });
+      ['nota', 'kegemaran', 'ditonton', 'soalan', 'cadangan', 'laporan', 'permohonan'].forEach(function (k) {
+        db[k] = db[k].filter(function (r) { return r.user_id !== target; });
+      });
+      if (self) { S.me = null; emit('signed-out'); }
+      return later(true);
+    };
     S.setRole = function (id, peranan) {
       if (!isAdmin()) return fail('permission');
+      if (['staf', 'admin'].indexOf(peranan) < 0) return fail('invalid');
       var p = find(db.profiles, id);
       if (!p) return fail('notfound');
       if (p.peranan === 'admin' && peranan !== 'admin' && db.profiles.filter(function (x) { return x.peranan === 'admin'; }).length <= 1) return fail('last-admin');
@@ -417,7 +432,7 @@
       return later(p);
     };
 
-    var RANK = { staf: 1, editor: 2, admin: 3 };
+    var RANK = { staf: 1, admin: 3 };
     function rank(r) { return r in RANK ? RANK[r] : 0; }
     function byNewest(a, b) { return String(b.dicipta).localeCompare(String(a.dicipta)); }
     S.refreshMe = function () {
@@ -432,7 +447,7 @@
     };
     S.requestRole = function (peranan, sebab) {
       if (!S.me) return fail('permission');
-      if (['staf', 'editor', 'admin'].indexOf(peranan) < 0 || rank(peranan) <= rank(role())) return fail('invalid');
+      if (peranan !== 'admin' || rank(peranan) <= rank(role())) return fail('invalid');
       if (db.permohonan.some(function (r) { return r.user_id === S.me.id && r.status === 'baru'; })) return fail('invalid');
       var row = { id: U.uid(), user_id: S.me.id, nama: S.me.nama || S.me.emel.split('@')[0], emel: S.me.emel, peranan_semasa: role(), peranan: peranan,
         sebab: String(sebab || '').trim().slice(0, 500), status: 'baru', diproses_pada: null, dicipta: now() };

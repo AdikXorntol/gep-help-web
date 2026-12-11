@@ -72,7 +72,6 @@ begin
 
     update public.profiles set peranan = 'admin' where id = u_admin;
     update public.profiles set peranan = 'staf' where id = u_staf;
-    update public.profiles set peranan = 'editor' where id = u_edit;
 
     -- Data ujian
     insert into public.produk (id, kod, nama_ms, susunan) values (p_id, 'UJI', 'Produk Ujian', 99);
@@ -157,42 +156,27 @@ begin
     r := pg_temp.sebagai(u_staf, format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'langkah', 'ujian/staf.jpg'));
     hasil := hasil || array['Staf tidak boleh muat naik gambar', case when r like 'ralat:%' then 'LULUS' else 'GAGAL (' || r || ')' end];
 
-    -- ---------------- Editor ----------------
+    -- ---------------- Intern kedua (u_edit): tiada lagi peranan editor ----------------
     r := pg_temp.sebagai(u_edit, format('delete from public.produk where id = %L', p_id));
-    hasil := hasil || array['Editor tidak boleh padam produk', case when exists (select 1 from public.produk where id = p_id) then 'LULUS' else 'GAGAL (' || r || ')' end];
+    hasil := hasil || array['Intern tidak boleh padam produk', case when exists (select 1 from public.produk where id = p_id) then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_edit, format('select 1 from public.tutorial where id = %L', t_draf));
-    hasil := hasil || array['Editor nampak draf', case when r = 'ok:1' then 'LULUS' else 'GAGAL (' || r || ')' end];
-    r := pg_temp.sebagai(u_edit, format('insert into public.tutorial (produk_id, tajuk_ms, status) values (%L, %L, %L)', p_id, 'Tutorial editor', 'terbit'));
-    hasil := hasil || array['Tutorial baharu editor disimpan sebagai draf',
-      case when r = 'ok:1' and (select status from public.tutorial where tajuk_ms = 'Tutorial editor' and produk_id = p_id) = 'draf' then 'LULUS' else 'GAGAL (' || r || ')' end];
-    r := pg_temp.sebagai(u_edit, format('update public.tutorial set status = %L where id = %L', 'terbit', t_draf));
-    hasil := hasil || array['Editor tidak boleh menerbitkan', case when (select status from public.tutorial where id = t_draf) = 'draf' then 'LULUS' else 'GAGAL (' || r || ')' end];
-    r := pg_temp.sebagai(u_edit, format('update public.tutorial set tajuk_ms = %L where id = %L', 'Disunting editor', t_pub));
-    hasil := hasil || array['Suntingan editor menjadikan tutorial draf semula',
-      case when r = 'ok:1' and (select status from public.tutorial where id = t_pub) = 'draf' then 'LULUS' else 'GAGAL (' || r || ')' end];
-    update public.tutorial set status = 'terbit' where id = t_pub;
-    r := pg_temp.sebagai(u_edit, format('insert into public.langkah (tutorial_id, susunan, teks_ms) values (%L, 2, %L)', t_pub, 'Langkah editor'));
-    hasil := hasil || array['Langkah baharu editor menjadikan tutorial draf',
-      case when r = 'ok:1' and (select status from public.tutorial where id = t_pub) = 'draf' then 'LULUS' else 'GAGAL (' || r || ')' end];
-    update public.tutorial set status = 'terbit' where id = t_pub;
-    r := pg_temp.sebagai(u_edit, format('update public.tutorial set audiens = %L where id = %L', 'staf', t_pub));
-    hasil := hasil || array['Editor menukar siapa boleh lihat menjadikan tutorial draf',
-      case when r = 'ok:1' and (select status from public.tutorial where id = t_pub) = 'draf' then 'LULUS' else 'GAGAL (' || r || ')' end];
-    update public.tutorial set status = 'terbit', audiens = 'semua' where id = t_pub;
-    r := pg_temp.sebagai(u_edit, format('select 1 from public.tutorial where id = %L', t_staf));
-    hasil := hasil || array['Editor nampak tutorial staf sahaja', case when r = 'ok:1' then 'LULUS' else 'GAGAL (' || r || ')' end];
-    r := pg_temp.sebagai(u_edit, format('update public.profiles set peranan = %L where id = %L', 'admin', u_edit));
-    hasil := hasil || array['Editor tidak boleh jadikan diri admin', case when (select peranan from public.profiles where id = u_edit) = 'editor' then 'LULUS' else 'GAGAL (' || r || ')' end];
-    r := pg_temp.sebagai(u_edit, format('insert into public.langkah (tutorial_id, susunan, teks_ms, gambar_path) values (%L, 9, %L, %L)', t_draf, 'Gambar luar', 'https://contoh.test/x.png'));
+    hasil := hasil || array['Intern tidak nampak draf', case when r = 'ok:0' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_edit, format('insert into public.tutorial (produk_id, tajuk_ms, status) values (%L, %L, %L)', p_id, 'Tutorial intern', 'draf'));
+    hasil := hasil || array['Intern tidak boleh tambah tutorial', case when r like 'ralat:%' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_edit, format('update public.tutorial set tajuk_ms = %L where id = %L', 'Diubah intern', t_pub));
+    hasil := hasil || array['Intern tidak boleh ubah tutorial', case when (select tajuk_ms from public.tutorial where id = t_pub) <> 'Diubah intern' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_admin, format('update public.profiles set peranan = %L where id = %L', 'editor', u_edit));
+    hasil := hasil || array['Peranan editor tidak wujud lagi', case when r like 'ralat:%' and (select peranan from public.profiles where id = u_edit) = 'staf' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_admin, format('insert into public.langkah (tutorial_id, susunan, teks_ms, gambar_path) values (%L, 9, %L, %L)', t_draf, 'Gambar luar', 'https://contoh.test/x.png'));
     hasil := hasil || array['Pautan gambar luar ditolak', case when r like 'ralat:%' then 'LULUS' else 'GAGAL (' || r || ')' end];
-    r := pg_temp.sebagai(u_edit, format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'langkah', 'ujian/editor.jpg'));
-    hasil := hasil || array['Editor boleh muat naik gambar', case when r = 'ok:1' then 'LULUS' else 'GAGAL (' || r || ')' end];
-    r := pg_temp.sebagai(u_edit, 'select 1 from public.cadangan');
-    hasil := hasil || array['Editor tidak nampak kotak masuk admin', case when r = 'ok:0' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_admin, format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'langkah', 'ujian/admin.jpg'));
+    hasil := hasil || array['Admin boleh muat naik gambar', case when r = 'ok:1' then 'LULUS' else 'GAGAL (' || r || ')' end];
 
     -- ---------------- Permohonan peranan ----------------
-    r := pg_temp.sebagai(u_lain, format('insert into public.permohonan_peranan (peranan, sebab, status) values (%L, %L, %L)', 'editor', 'Saya tulis tutorial', 'diluluskan'));
-    hasil := hasil || array['Staf boleh mohon jadi editor (status kekal baru)',
+    r := pg_temp.sebagai(u_lain, format('insert into public.permohonan_peranan (peranan, sebab) values (%L, %L)', 'editor', 'Cubaan'));
+    hasil := hasil || array['Tidak boleh mohon peranan editor', case when r like 'ralat:%' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_lain, format('insert into public.permohonan_peranan (peranan, sebab, status) values (%L, %L, %L)', 'admin', 'Saya tulis tutorial', 'diluluskan'));
+    hasil := hasil || array['Intern boleh mohon jadi admin (status kekal baru)',
       case when r = 'ok:1' and (select string_agg(status || '|' || peranan_semasa || '|' || nama, ',') from public.permohonan_peranan where user_id = u_lain) = 'baru|staf|Ujian Lain'
            and (select peranan from public.profiles where id = u_lain) = 'staf' then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_lain, format('insert into public.permohonan_peranan (peranan) values (%L)', 'admin'));
@@ -208,25 +192,27 @@ begin
     r := pg_temp.sebagai(u_staf, 'select 1 from public.permohonan_peranan');
     hasil := hasil || array['Pengguna tidak nampak permohonan orang lain', case when r = 'ok:0' then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_staf, format('insert into public.permohonan_peranan (peranan, sebab) values (%L, %L)', 'admin', 'Mohon admin'));
-    hasil := hasil || array['Staf boleh mohon jadi admin', case when r = 'ok:1' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    hasil := hasil || array['Intern lain juga boleh mohon jadi admin', case when r = 'ok:1' then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_staf, format('delete from public.permohonan_peranan where user_id = %L', u_staf));
     hasil := hasil || array['Pemohon boleh batalkan permohonan yang menunggu',
       case when r = 'ok:1' and not exists (select 1 from public.permohonan_peranan where user_id = u_staf) then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_edit, format('update public.permohonan_peranan set status = %L where user_id = %L', 'diluluskan', u_lain));
-    hasil := hasil || array['Editor tidak boleh meluluskan permohonan',
+    hasil := hasil || array['Intern tidak boleh meluluskan permohonan',
       case when (select string_agg(status, ',' order by dicipta) from public.permohonan_peranan where user_id = u_lain) = 'baru' then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_admin, 'select 1 from public.permohonan_peranan');
     hasil := hasil || array['Admin nampak semua permohonan', case when r = 'ok:1' then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_admin, format('update public.permohonan_peranan set status = %L where user_id = %L', 'diluluskan', u_lain));
     hasil := hasil || array['Admin meluluskan: peranan pemohon dinaikkan',
-      case when r = 'ok:1' and (select peranan from public.profiles where id = u_lain) = 'editor'
+      case when r = 'ok:1' and (select peranan from public.profiles where id = u_lain) = 'admin'
            and (select bool_and(diproses_pada is not null) from public.permohonan_peranan where user_id = u_lain) then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_admin, format('update public.permohonan_peranan set status = %L where user_id = %L', 'ditolak', u_lain));
     hasil := hasil || array['Permohonan yang sudah diproses tidak boleh diubah', case when r like 'ralat:%' and (select string_agg(status, ',' order by dicipta) from public.permohonan_peranan where user_id = u_lain) = 'diluluskan' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    update public.profiles set peranan = 'staf' where id = u_lain;
+    delete from public.permohonan_peranan where user_id = u_lain;
     r := pg_temp.sebagai(u_edit, format('insert into public.permohonan_peranan (peranan) values (%L)', 'admin'));
     r := pg_temp.sebagai(u_admin, format('update public.permohonan_peranan set status = %L where user_id = %L and status = %L', 'ditolak', u_edit, 'baru'));
     hasil := hasil || array['Admin menolak: peranan kekal',
-      case when r = 'ok:1' and (select peranan from public.profiles where id = u_edit) = 'editor' then 'LULUS' else 'GAGAL (' || r || ')' end];
+      case when r = 'ok:1' and (select peranan from public.profiles where id = u_edit) = 'staf' then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_lain, format('insert into public.permohonan_peranan (peranan) values (%L)', 'admin'));
     update public.profiles set peranan = 'admin' where id = u_lain;
     r := pg_temp.sebagai(u_admin, format('update public.permohonan_peranan set status = %L where user_id = %L and status = %L', 'diluluskan', u_lain, 'baru'));
@@ -242,8 +228,9 @@ begin
       case when (select dijawab_pada is not null from public.soalan where tutorial_id = t_pub and user_id = u_staf) then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_admin, 'select 1 from public.cadangan');
     hasil := hasil || array['Admin nampak semua cadangan', case when r <> 'ok:0' and r like 'ok:%' then 'LULUS' else 'GAGAL (' || r || ')' end];
-    r := pg_temp.sebagai(u_admin, format('update public.profiles set peranan = %L where id = %L', 'editor', u_lain));
-    hasil := hasil || array['Admin boleh tukar peranan pengguna', case when (select peranan from public.profiles where id = u_lain) = 'editor' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_admin, format('update public.profiles set peranan = %L where id = %L', 'admin', u_lain));
+    hasil := hasil || array['Admin boleh tukar peranan pengguna', case when (select peranan from public.profiles where id = u_lain) = 'admin' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    update public.profiles set peranan = 'staf' where id = u_lain;
     r := pg_temp.sebagai(u_admin, 'update public.tetapan set whatsapp = ''60123456789'' where id = 1');
     hasil := hasil || array['Admin boleh ubah tetapan', case when (select whatsapp from public.tetapan where id = 1) = '60123456789' then 'LULUS' else 'GAGAL (' || r || ')' end];
 
@@ -259,7 +246,7 @@ begin
     r := pg_temp.sebagai(u_admin, 'insert into public.soalan_lazim (soalan_ms, jawapan_ms, susunan) values (''Soalan ujian?'', ''Jawapan ujian.'', 9)');
     hasil := hasil || array['Admin boleh tambah soalan lazim', case when r = 'ok:1' then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_edit, 'insert into public.soalan_lazim (soalan_ms, jawapan_ms) values (''Cubaan?'', ''Tidak.'')');
-    hasil := hasil || array['Editor tidak boleh tambah soalan lazim', case when r like 'ralat:%' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    hasil := hasil || array['Intern tidak boleh tambah soalan lazim', case when r like 'ralat:%' then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_staf, 'update public.soalan_lazim set soalan_ms = ''Diubah'' where soalan_ms = ''Soalan ujian?''');
     hasil := hasil || array['Intern tidak boleh ubah soalan lazim', case when (select count(*) from public.soalan_lazim where soalan_ms = 'Diubah') = 0 then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_staf, 'delete from public.soalan_lazim');
@@ -280,6 +267,25 @@ begin
     r := pg_temp.sebagai(null, format('select 1 from public.tutorial where id = %L', t_staf));
     hasil := hasil || array['Bila log masuk diwajibkan, tetamu tetap tidak nampak tutorial staf', case when r = 'ok:0' then 'LULUS' else 'GAGAL (' || r || ')' end];
     update public.tetapan set wajib_log_masuk = coalesce(wajib, false) where id = 1;
+
+    -- ---------------- Padam akaun ----------------
+    insert into public.nota (tutorial_id, user_id, teks) values (t_pub, u_edit, 'Nota yang akan hilang');
+    r := pg_temp.sebagai(null, 'select public.padam_akaun()');
+    hasil := hasil || array['Tetamu tidak boleh padam akaun', case when r like 'ralat:%' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_staf, format('select public.padam_akaun(%L)', u_edit));
+    hasil := hasil || array['Intern tidak boleh padam akaun orang lain', case when r like 'ralat:%' and exists (select 1 from public.profiles where id = u_edit) then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_admin, 'select public.padam_akaun()');
+    hasil := hasil || array['Admin terakhir tidak boleh padam akaun sendiri', case when r like 'ralat:%' and exists (select 1 from public.profiles where id = u_admin) then 'LULUS' else 'GAGAL (' || r || ')' end];
+    update public.profiles set peranan = 'admin' where id = u_lain;
+    r := pg_temp.sebagai(u_admin, format('select public.padam_akaun(%L)', u_lain));
+    hasil := hasil || array['Admin tidak boleh padam akaun admin lain', case when r like 'ralat:%' and exists (select 1 from public.profiles where id = u_lain) then 'LULUS' else 'GAGAL (' || r || ')' end];
+    update public.profiles set peranan = 'staf' where id = u_lain;
+    r := pg_temp.sebagai(u_edit, 'select public.padam_akaun()');
+    hasil := hasil || array['Pengguna boleh padam akaun sendiri (data peribadi ikut dipadam)',
+      case when r like 'ok:%' and not exists (select 1 from auth.users where id = u_edit) and not exists (select 1 from public.profiles where id = u_edit)
+           and not exists (select 1 from public.nota where user_id = u_edit) then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_admin, format('select public.padam_akaun(%L)', u_lain));
+    hasil := hasil || array['Admin boleh padam akaun intern', case when r like 'ok:%' and not exists (select 1 from public.profiles where id = u_lain) then 'LULUS' else 'GAGAL (' || r || ')' end];
 
     -- Batalkan semua perubahan ujian
     raise exception using errcode = 'P0001', message = '__batal_ujian__';

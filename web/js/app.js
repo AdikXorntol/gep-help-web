@@ -773,11 +773,25 @@
       '<section class="box"><div class="foot-actions">' +
       (isEditor() ? '<a class="btn" href="#/admin">' + svg('gear') + esc(t('admin.panel')) + '</a>' : '') +
       (S.mode !== 'demo' ? '<button type="button" class="btn" data-act="new-password">' + esc(t('auth.changePassword')) + '</button>' : '') +
-      '<button type="button" class="btn danger-o" data-act="logout">' + svg('logout') + esc(t('auth.signOut')) + '</button></div></section>';
+      '<button type="button" class="btn danger-o" data-act="logout">' + svg('logout') + esc(t('auth.signOut')) + '</button></div></section>' +
+      '<section class="box danger-zone"><h2>' + svg('trash', 'h-ic') + esc(t('delacct.title')) + '</h2><p class="muted">' + esc(t('delacct.body')) + '</p>' +
+      '<button type="button" class="btn danger-o" data-act="delete-account">' + esc(t('delacct.button')) + '</button></section>';
     return h + '</main>';
   };
-  var ROLE_RANK = { tetamu: -1, staf: 1, editor: 2, admin: 3 };
-  function higherRoles() { return ['editor', 'admin'].filter(function (r) { return ROLE_RANK[r] > ROLE_RANK[role()]; }); }
+  app.ACT['delete-account'] = function (el) {
+    confirmBox({ title: t('delacct.q'), body: t('delacct.qBody'), yes: t('delacct.yes'), danger: true }).then(function (ok) {
+      if (!ok) return;
+      busy(el, true);
+      S.deleteAccount().then(function () {
+        st.mine = { nota: {}, kegemaran: [], ditonton: [] };
+        U.local.set('gep_last', null);
+        nav('#/', true);
+        return refresh().then(function () { toast(t('delacct.done')); });
+      }, function (e) { busy(el, false); toast(errText(e), 'err'); });
+    });
+  };
+  var ROLE_RANK = { tetamu: -1, staf: 1, admin: 3 };
+  function higherRoles() { return ['admin'].filter(function (r) { return ROLE_RANK[r] > ROLE_RANK[role()]; }); }
   function roleBox(rows) {
     var pending = rows.filter(function (r) { return r.status === 'baru'; })[0];
     var last = rows.filter(function (r) { return r.status !== 'baru'; })[0];
@@ -1042,7 +1056,7 @@
         var h = '';
         if (S.mode === 'demo') {
           h += '<div class="demo-pick"><p>' + esc(t('demo.pick')) + '</p><div class="foot-actions">' +
-            ['admin', 'editor', 'staf'].map(function (r) { return '<button type="button" class="btn" data-act="demo-as" data-role="' + r + '">' + esc(t('role.' + r)) + '</button>'; }).join('') + '</div></div>';
+            ['admin', 'staf'].map(function (r) { return '<button type="button" class="btn" data-act="demo-as" data-role="' + r + '">' + esc(t('role.' + r)) + '</button>'; }).join('') + '</div></div>';
         }
         if (mode !== 'reset') {
           h += '<div class="seg" role="tablist" aria-label="' + esc(t('auth.signIn')) + '">' +

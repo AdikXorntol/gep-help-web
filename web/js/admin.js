@@ -1,4 +1,4 @@
-/* GEP Guide: admin panel (#/admin). Content CRUD for admin + editor; inbox, users and settings for admin. */
+/* GEP Guide: admin panel (#/admin). Content, inbox, users and settings (admin only). */
 (function () {
   'use strict';
   var app = window.GEPApp, U = window.GEPU, I = window.GEPI, t = I.t, esc = U.esc, svg = U.svg;
@@ -6,7 +6,7 @@
   function S() { return app.S; }
 
   var adm = { filter: 'semua', inbox: null, inboxTab: 'soalan', users: null, orphans: null, ftab: 'ms', loadingInbox: false, loadingUsers: false };
-  var VERSION = '1.6.1';
+  var VERSION = '1.7.0';
 
   function langComplete(tu, lang) {
     if (!String(tu['tajuk_' + lang] || '').trim()) return false;
@@ -697,7 +697,7 @@
         Object.assign(r, row);
         if (approve) {
           var u = (adm.users || []).filter(function (x) { return x.id === r.user_id; })[0];
-          var rank = { staf: 1, editor: 2, admin: 3 };
+          var rank = { staf: 1, admin: 3 };
           if (u && (rank[u.peranan] || 0) < rank[r.peranan]) {
             u.peranan = r.peranan;
             // The re-render keeps form values as they were; update this one so it shows the new role.
@@ -723,11 +723,26 @@
       return '<li class="box"><div class="grow"><b>' + esc(u.nama || u.emel.split('@')[0]) + (self ? ' <span class="muted">(' + esc(t('users.you')) + ')</span>' : '') + '</b>' +
         '<span class="muted u-mail">' + esc(u.emel) + '</span>' + (u.dicipta ? '<span class="muted">' + esc(t('users.joined', { date: U.fmtDate(u.dicipta, I.lang) })) + '</span>' : '') + '</div>' +
         '<label class="vh" for="role-' + esc(u.id) + '">' + esc(t('users.role')) + '</label>' +
-        '<select id="role-' + esc(u.id) + '" data-role-for="' + esc(u.id) + '">' + ['staf', 'editor', 'admin'].map(function (r) {
+        '<select id="role-' + esc(u.id) + '" data-role-for="' + esc(u.id) + '">' + ['staf', 'admin'].map(function (r) {
           return '<option value="' + r + '"' + (u.peranan === r ? ' selected' : '') + '>' + esc(t('role.' + r)) + '</option>';
-        }).join('') + '</select></li>';
+        }).join('') + (u.peranan !== 'staf' && u.peranan !== 'admin' ? '<option value="' + esc(u.peranan) + '" selected>' + esc(t('role.' + u.peranan)) + '</option>' : '') + '</select>' +
+        (!self && u.peranan !== 'admin' ? '<button type="button" class="mini icon danger" data-act="user-del" data-id="' + esc(u.id) + '" aria-label="' + esc(t('delacct.userButton', { name: u.nama || u.emel })) + '">' + svg('trash') + '</button>' : '') + '</li>';
     }).join('') + '</ul><p class="note-box">' + svg('info') + esc(t('users.note')) + '</p>';
   }
+  app.ACT['user-del'] = function (el) {
+    var u = (adm.users || []).filter(function (x) { return x.id === el.dataset.id; })[0]; if (!u) return;
+    var who = u.nama || u.emel;
+    app.confirm({ title: t('delacct.userQ', { name: who }), body: t('delacct.userQBody'), yes: t('delacct.yes'), danger: true }).then(function (ok) {
+      if (!ok) return;
+      H.busy(el, true);
+      S().deleteAccount(u.id).then(function () {
+        adm.users = adm.users.filter(function (x) { return x.id !== u.id; });
+        app.toast(t('delacct.userDone', { name: who }));
+        app.render();
+        loadRequests().then(app.render, app.render);
+      }, function (e) { H.busy(el, false); app.toast(H.errText(e), 'err'); });
+    });
+  };
   document.addEventListener('change', function (e) {
     var sel = e.target;
     if (!sel.matches || !sel.matches('select[data-role-for]')) return;
@@ -740,7 +755,8 @@
       if (H.me() && id === H.me().id) { H.me().peranan = row.peranan; app.refresh(); }
       else app.render();
     }, function (err) {
-      sel.value = prev; sel.disabled = false;
+      // The list may have been redrawn meanwhile: reset the select that is on the page now.
+      [sel, document.getElementById('role-' + id)].forEach(function (x) { if (x) { x.value = prev; x.disabled = false; } });
       app.toast(H.errText(err), 'err');
     });
   });

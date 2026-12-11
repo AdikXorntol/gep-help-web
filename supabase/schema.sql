@@ -14,7 +14,7 @@ create table if not exists public.profiles (
   id            uuid primary key references auth.users (id) on delete cascade,
   emel          text not null default '',
   nama          text not null default '' check (char_length(nama) <= 80),
-  peranan       text not null default 'staf' check (peranan in ('admin', 'editor', 'staf')),
+  peranan       text not null default 'staf' check (peranan in ('admin', 'staf')),
   bahasa        text not null default 'ms' check (bahasa in ('ms', 'en')),
   dicipta       timestamptz not null default now(),
   dikemas_kini  timestamptz not null default now()
@@ -77,11 +77,12 @@ create table if not exists public.tutorial (
   dikemas_kini   timestamptz not null default now()
 );
 -- Kemas kini untuk projek sedia ada (selamat dijalankan semula):
--- peranan 'pengawal' dibuang: pengguna pengawal sedia ada menjadi staf, dan pendaftaran baharu menjadi staf.
+-- Peranan 'pengawal' dan 'editor' dibuang: pengguna sedia ada menjadi staf (dipaparkan sebagai "Intern"),
+-- dan pendaftaran baharu menjadi staf. Hanya admin yang menulis kandungan.
 -- Tutorial 'staf sahaja' kini bermaksud: hanya untuk pengguna yang log masuk.
 alter table public.profiles drop constraint if exists profiles_peranan_check;
-update public.profiles set peranan = 'staf' where peranan not in ('admin', 'editor', 'staf');
-alter table public.profiles add constraint profiles_peranan_check check (peranan in ('admin', 'editor', 'staf'));
+update public.profiles set peranan = 'staf' where peranan not in ('admin', 'staf');
+alter table public.profiles add constraint profiles_peranan_check check (peranan in ('admin', 'staf'));
 alter table public.profiles alter column peranan set default 'staf';
 alter table public.tutorial add column if not exists audiens text not null default 'semua';
 alter table public.tutorial drop constraint if exists tutorial_audiens_check;
@@ -168,7 +169,7 @@ create table if not exists public.laporan (
   dikemas_kini  timestamptz not null default now()
 );
 
--- Permohonan peranan: pengguna minta menjadi editor atau admin; admin meluluskan atau menolak.
+-- Permohonan peranan: pengguna minta menjadi admin; admin meluluskan atau menolak.
 create table if not exists public.permohonan_peranan (
   id              uuid primary key default gen_random_uuid(),
   user_id         uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -185,8 +186,8 @@ create table if not exists public.permohonan_peranan (
 -- Seorang pengguna hanya boleh ada satu permohonan yang menunggu pada satu masa.
 create unique index if not exists permohonan_satu_menunggu on public.permohonan_peranan (user_id) where status = 'baru';
 create index if not exists permohonan_status_idx on public.permohonan_peranan (status, dicipta);
--- Semua pengguna kini sekurang-kurangnya staf, jadi permohonan menjadi staf yang masih menunggu tidak diperlukan lagi.
-delete from public.permohonan_peranan where status = 'baru' and peranan = 'staf';
+-- Hanya peranan admin boleh dimohon sekarang; permohonan lain yang masih menunggu tidak diperlukan lagi.
+delete from public.permohonan_peranan where status = 'baru' and peranan <> 'admin';
 
 -- ---------------------------------------------------------------------
 -- 2. FUNGSI PEMBANTU (semak peranan tanpa terkena RLS)
@@ -206,7 +207,7 @@ create or replace function public.ialah_penyunting()
 returns boolean language sql stable security definer set search_path = ''
 as $$ select public.peranan_saya() in ('admin', 'editor'); $$;
 
--- Boleh lihat tutorial 'staf sahaja': staf, editor dan admin (iaitu semua yang log masuk, bukan tetamu)
+-- Boleh lihat tutorial 'staf sahaja': staf dan admin (iaitu semua yang log masuk, bukan tetamu)
 create or replace function public.ialah_staf()
 returns boolean language sql stable security definer set search_path = ''
 as $$ select public.peranan_saya() in ('admin', 'editor', 'staf'); $$;
@@ -214,7 +215,7 @@ as $$ select public.peranan_saya() in ('admin', 'editor', 'staf'); $$;
 -- Tahap peranan untuk perbandingan (lebih tinggi = lebih banyak kuasa)
 create or replace function public.tahap_peranan(p text)
 returns integer language sql immutable set search_path = ''
-as $$ select case p when 'admin' then 3 when 'editor' then 2 when 'staf' then 1 else 0 end; $$;
+as $$ select case p when 'admin' then 3 when 'staf' then 1 else 0 end; $$;
 
 create or replace function public.wajib_log_masuk()
 returns boolean language sql stable security definer set search_path = ''
@@ -457,6 +458,9 @@ begin
     end if;
     new.status := 'baru';
     new.diproses_pada := null;
+    if new.peranan <> 'admin' then
+      raise exception 'Peranan ini tidak boleh dimohon.' using errcode = '23514';
+    end if;
     if public.tahap_peranan(new.peranan) <= public.tahap_peranan(new.peranan_semasa) then
       raise exception 'Anda sudah mempunyai peranan ini atau lebih tinggi.' using errcode = '23514';
     end if;
@@ -520,6 +524,45 @@ grant insert, update, delete on public.produk, public.tutorial, public.langkah t
 grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.nota, public.kegemaran, public.ditonton,
   public.soalan, public.cadangan, public.laporan, public.permohonan_peranan to authenticated;
+
+-- Padam akaun: pengguna padam akaun sendiri, atau admin padam akaun pengguna lain (bukan admin).
+-- Admin terakhir tidak boleh memadam akaunnya supaya projek tidak tinggal tanpa admin.
+-- Nota, kegemaran, soalan, cadangan, laporan dan permohonan pengguna itu dipadam bersama (on delete cascade).
+create or replace function public.padam_akaun(sasaran uuid default null)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare
+  saya uuid := auth.uid();
+  akaun uuid := coalesce(sasaran, auth.uid());
+  peranan_akaun text;
+begin
+  if saya is null then
+    raise exception 'Sila log masuk dahulu.' using errcode = '42501';
+  end if;
+  select p.peranan into peranan_akaun from public.profiles p where p.id = akaun;
+  if peranan_akaun is null then
+    raise exception 'Akaun tidak dijumpai.' using errcode = 'P0002';
+  end if;
+  if akaun <> saya then
+    if not public.ialah_admin() then
+      raise exception 'Hanya admin boleh memadam akaun orang lain.' using errcode = '42501';
+    end if;
+    if peranan_akaun = 'admin' then
+      raise exception 'Tukar peranan admin ini dahulu sebelum memadam akaunnya.' using errcode = '42501';
+    end if;
+  elsif peranan_akaun = 'admin' and (select count(*) from public.profiles p where p.peranan = 'admin') <= 1 then
+    raise exception 'Anda satu-satunya admin. Lantik admin lain dahulu.' using errcode = '42501';
+  end if;
+  -- Gambar dalam Storage tidak dipadam; lepaskan pemiliknya supaya akaun boleh dipadam.
+  begin
+    execute 'update storage.objects set owner = null where owner = $1' using akaun;
+  exception when others then null;
+  end;
+  delete from auth.users u where u.id = akaun;
+end;
+$$;
+revoke execute on function public.padam_akaun(uuid) from public, anon;
+grant execute on function public.padam_akaun(uuid) to authenticated;
 
 revoke execute on function public.peranan_saya(), public.ialah_admin(), public.ialah_penyunting(),
   public.ialah_staf(), public.wajib_log_masuk(), public.nama_saya(), public.tahap_peranan(text) from public;
