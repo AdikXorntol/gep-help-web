@@ -227,7 +227,7 @@
   }
   window.addEventListener('scroll', readBar, { passive: true });
   function afterRender(r) {
-    reveal(); readBar();
+    reveal(); readBar(); initRails();
     if (st.focusSearch && r.name === 'home') {
       st.focusSearch = false;
       var q = document.getElementById('q');
@@ -359,7 +359,52 @@
       '<span class="rc-body">' + (p ? patch(p, 'xs') : '') + '<span class="rc-title">' + esc(txt(tu, 'tajuk')) + '</span></span></a></li>';
   }
   function rail(list, numbered) {
-    return '<ul class="rail">' + list.map(function (x, i) { return railCard(x, numbered ? String(i + 1).padStart(2, '0') : ''); }).join('') + '</ul>';
+    return '<div class="rail-wrap">' +
+      '<button type="button" class="rail-btn prev" data-act="rail" data-dir="-1" aria-label="' + esc(t('rail.prev')) + '" disabled>' + svg('back') + '</button>' +
+      '<ul class="rail">' + list.map(function (x, i) { return railCard(x, numbered ? String(i + 1).padStart(2, '0') : ''); }).join('') + '</ul>' +
+      '<button type="button" class="rail-btn next" data-act="rail" data-dir="1" aria-label="' + esc(t('rail.next')) + '">' + svg('next') + '</button></div>';
+  }
+  // Card rows: arrow buttons (mouse), drag with the mouse, and the usual swipe on touch screens.
+  function railState(r) {
+    var w = r.closest('.rail-wrap'); if (!w) return;
+    var max = r.scrollWidth - r.clientWidth - 2;
+    w.querySelector('.prev').disabled = r.scrollLeft <= 2;
+    w.querySelector('.next').disabled = r.scrollLeft >= max;
+    w.classList.toggle('scrolls', max > 0);
+  }
+  app.ACT.rail = function (el) {
+    var r = el.closest('.rail-wrap').querySelector('.rail');
+    var card = r.querySelector('li');
+    var step = card ? card.getBoundingClientRect().width + 12 : r.clientWidth * 0.8;
+    r.scrollBy({ left: +el.dataset.dir * step, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  var railDrag = null;
+  window.addEventListener('pointermove', function (e) {
+    var d = railDrag; if (!d) return;
+    var dx = e.clientX - d.x;
+    if (!d.moved && Math.abs(dx) > 5) { d.moved = true; d.r.classList.add('dragging'); }
+    if (d.moved) { d.r.scrollLeft = d.left - dx; e.preventDefault(); }
+  });
+  window.addEventListener('pointerup', function () {
+    var d = railDrag; if (!d) return;
+    railDrag = null;
+    d.r.classList.remove('dragging');
+    if (d.moved) { d.r.dataset.dragged = '1'; setTimeout(function () { delete d.r.dataset.dragged; }, 0); }
+  });
+  function initRails() {
+    $root.querySelectorAll('.rail').forEach(function (r) {
+      if (r.dataset.ready) return;
+      r.dataset.ready = '1';
+      railState(r);
+      r.addEventListener('scroll', function () { railState(r); }, { passive: true });
+      r.addEventListener('pointerdown', function (e) {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        railDrag = { r: r, x: e.clientX, left: r.scrollLeft, moved: false };
+      });
+      // A drag must not also open the card under the mouse.
+      r.addEventListener('click', function (e) { if (r.dataset.dragged) { delete r.dataset.dragged; e.preventDefault(); e.stopPropagation(); } }, true);
+      r.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    });
   }
   function progressCard() {
     if (!me()) return '';

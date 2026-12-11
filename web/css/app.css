@@ -506,7 +506,7 @@ svg { display: block; }
 .prog-bar span { display: block; height: 100%; min-width: 0; background: var(--signal); border-radius: 999px; transition: width 0.6s var(--ease); }
 .prog p { font-size: 0.92rem; color: var(--ink-2); }
 
-.rail { list-style: none; margin: 0 calc(var(--gut) * -1); padding: 4px var(--gut) 12px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.rail { list-style: none; margin: 0 calc(var(--gut) * -1); padding: 4px var(--gut) 12px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gut); scrollbar-width: none; overscroll-behavior-x: contain; }
 .rail::-webkit-scrollbar { display: none; }
 .rail li { flex: 0 0 min(74%, 250px); scroll-snap-align: start; }
 .rail-card { display: flex; flex-direction: column; height: 100%; border-radius: 14px; overflow: hidden; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--ink); transition: transform 0.2s ease-out, border-color 0.2s ease-out; }
@@ -602,3 +602,18 @@ svg { display: block; }
 .faq-list li { flex-wrap: wrap; padding: 10px 12px; }
 .faq-list .grow { flex: 1 1 100%; padding: 0; min-height: 0; }
 .faq-list .updown { margin-left: auto; }
+
+/* card rows: arrows for mouse users, drag to scroll */
+.rail-wrap { position: relative; }
+.rail-btn { display: none; position: absolute; top: calc(50% - 30px); z-index: 2; width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(14, 20, 29, 0.92); color: var(--ink); place-items: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); transition: opacity 0.18s ease-out, border-color 0.18s ease-out; }
+.rail-btn:hover { border-color: var(--amber); }
+.rail-btn .ic { width: 20px; height: 20px; }
+.rail-btn.prev { left: -8px; }
+.rail-btn.next { right: -8px; }
+.rail-btn:disabled { opacity: 0; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  .rail-wrap.scrolls .rail-btn { display: grid; }
+  .rail { cursor: grab; }
+  .rail.dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+  .rail.dragging a { pointer-events: none; }
+}

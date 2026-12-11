@@ -416,5 +416,7 @@
   "faqadm.needMs": "Fill in the question and answer in BM.",
   "faqadm.deleteQ": "Delete this question?",
   "faqadm.none": "No questions yet. The common questions section is hidden on the home page.",
-  "faqadm.needSchema": "To use this, re-run schema.sql in Supabase (SQL Editor)."
+  "faqadm.needSchema": "To use this, re-run schema.sql in Supabase (SQL Editor).",
+  "rail.prev": "Previous cards",
+  "rail.next": "Next cards"
 }

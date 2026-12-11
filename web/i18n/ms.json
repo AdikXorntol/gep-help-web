@@ -416,5 +416,7 @@
   "faqadm.needMs": "Isi soalan dan jawapan dalam BM.",
   "faqadm.deleteQ": "Padam soalan ini?",
   "faqadm.none": "Belum ada soalan. Bahagian soalan lazim disembunyikan di laman utama.",
-  "faqadm.needSchema": "Untuk guna ciri ini, jalankan semula fail schema.sql dalam Supabase (SQL Editor)."
+  "faqadm.needSchema": "Untuk guna ciri ini, jalankan semula fail schema.sql dalam Supabase (SQL Editor).",
+  "rail.prev": "Kad sebelumnya",
+  "rail.next": "Kad seterusnya"
 }
