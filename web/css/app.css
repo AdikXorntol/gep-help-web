@@ -623,3 +623,47 @@ svg { display: block; }
 .danger-zone h2 { color: var(--danger); }
 .danger-zone .btn { margin-top: 12px; }
 .users .box select + .mini { margin-left: 4px; }
+
+/* ---------- motion: light, purposeful, off for reduced motion ---------- */
+/* moving to another page */
+main.enter { animation: pageIn 0.26s var(--ease) both; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* switching home tabs */
+.home-panel.tab-in { animation: tabIn 0.22s ease-out both; }
+@keyframes tabIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.seg button[aria-selected="true"] { transition: background 0.2s ease-out, color 0.2s ease-out, box-shadow 0.2s ease-out; }
+/* header stripe slides in, amber follows */
+.mast.intro::after { animation: stripeIn 0.6s var(--ease) 0.1s both; transform-origin: left center; }
+.mast.intro::before { animation: fadeIn 0.3s ease-out 0.55s both; }
+.enter .t-hero::after, .t-hero::after { transform-origin: left center; }
+main.enter .t-hero::after { animation: stripeIn 0.6s var(--ease) 0.15s both; }
+@keyframes stripeIn { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+/* progress bar fills on arrival */
+.intro .prog-bar span { transform-origin: left center; animation: stripeIn 0.9s var(--ease) 0.25s both; }
+/* steps and lessons: the number pops as each one comes into view */
+.intro .step.rv.in .step-num { animation: pop 0.38s var(--ease) 0.08s both; }
+.intro ol.log li.rv:nth-child(2), .intro .steps li.rv:nth-child(2) { transition-delay: 0.05s; }
+.intro ol.log li.rv:nth-child(3), .intro .steps li.rv:nth-child(3) { transition-delay: 0.1s; }
+@keyframes pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+/* buttons give under the finger */
+.btn, .cta, .fav, .mini, .kbd-search, .back-btn, .icon-btn, .rail-btn, .seg button, .lang button { transition-property: background, border-color, color, transform, box-shadow; transition-duration: 0.15s; transition-timing-function: ease-out; }
+.btn:active, .cta:active, .fav:active, .mini:active, .kbd-search:active, .back-btn:active, .icon-btn:active, .rail-btn:active, .w-next:active { transform: scale(0.97); }
+.rail-card:active, .product.poster:active, .lesson:active, .next-card:active { transform: scale(0.99); }
+/* favourite and "got it" feedback */
+.fav.pop .ic { animation: pop 0.4s var(--ease) both; }
+.done-ok.pop { animation: fadeIn 0.25s ease-out both; }
+.done-ok.pop .ic { animation: pop 0.45s var(--ease) both; }
+.done-ok.pop .ic path, .done-ok.pop .ic polyline { stroke-dasharray: 32; stroke-dashoffset: 32; animation: draw 0.45s ease-out 0.15s forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+/* pictures in cards zoom a touch on hover */
+.rc-img img, .nc-img img, .lesson .thumb img { transition: transform 0.25s ease-out; }
+.rail-card:hover .rc-img img, .next-card:hover .nc-img img, .lesson:hover .thumb img { transform: scale(1.04); }
+/* common questions: the answer eases in */
+.faq details[open] p { animation: tabIn 0.2s ease-out both; }
+/* welcome pictures float gently */
+.w-art { animation: float 6s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  main.enter, .home-panel.tab-in, .w-art { animation: none; }
+}

@@ -178,6 +178,14 @@
     if (changed) {
       window.scrollTo(0, 0);
       if (st.prevRoute && title) { title.setAttribute('tabindex', '-1'); title.focus({ preventScroll: true }); }
+      // A short entrance when moving to another page: the page slides up, its parts come in as you scroll.
+      var main = $root.querySelector('main');
+      if (main && st.prevRoute && !st.loading) main.classList.add('enter', 'intro');
+    }
+    if (st.tabAnim) {
+      st.tabAnim = false;
+      var panel = $root.querySelector('#home-panel');
+      if (panel) panel.classList.add('tab-in');
     }
     afterRender(r);
   }
@@ -205,20 +213,34 @@
   app.captureFields = captureFields;
   app.restoreFields = restoreFields;
 
-  var revealObs = null;
-  function reveal() {
-    var els = [].slice.call($root.querySelectorAll('.intro .rv'));
-    if (!els.length) return;
-    if (!('IntersectionObserver' in window) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      els.forEach(function (e) { e.classList.add('in'); });
-      return;
-    }
-    if (revealObs) revealObs.disconnect();
-    revealObs = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); revealObs.unobserve(en.target); } });
-    }, { rootMargin: '0px 0px -8% 0px' });
-    els.forEach(function (e) { revealObs.observe(e); });
+  function calm() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  // Numbers in the hero pills count up from 0 on the first visit.
+  function countUp() {
+    var els = $root.querySelectorAll('.mast.intro .stats b[data-n]');
+    if (!els.length || calm()) return;
+    var t0 = performance.now(), dur = 700;
+    els.forEach(function (b) { b.textContent = U.fmtNum(0, I.lang); });
+    (function tick(now) {
+      var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      els.forEach(function (b) { b.textContent = U.fmtNum(Math.round(+b.dataset.n * e), I.lang); });
+      if (k < 1) requestAnimationFrame(tick);
+    })(t0);
   }
+  // Parts of a page slide in as they come into view (or once they have been scrolled past).
+  var revealQueued = false;
+  function reveal() {
+    var els = $root.querySelectorAll('.intro .rv:not(.in)');
+    if (!els.length) return;
+    if (calm()) { els.forEach(function (e) { e.classList.add('in'); }); return; }
+    var limit = innerHeight * 0.92;
+    els.forEach(function (e) { if (e.getBoundingClientRect().top < limit) e.classList.add('in'); });
+  }
+  window.addEventListener('scroll', function () {
+    if (revealQueued) return;
+    revealQueued = true;
+    requestAnimationFrame(function () { revealQueued = false; reveal(); });
+  }, { passive: true });
+  window.addEventListener('resize', reveal);
   function readBar() {
     var bar = document.querySelector('.read-bar span');
     if (!bar) return;
@@ -227,7 +249,7 @@
   }
   window.addEventListener('scroll', readBar, { passive: true });
   function afterRender(r) {
-    reveal(); readBar(); initRails();
+    reveal(); readBar(); initRails(); countUp();
     if (st.focusSearch && r.name === 'home') {
       st.focusSearch = false;
       var q = document.getElementById('q');
@@ -320,7 +342,7 @@
 
   function tutRow(tu, num) {
     var p = pick(tu, 'tajuk');
-    return '<li><a class="lesson" href="#/t/' + esc(tu.id) + '">' + thumb(firstImage(tu.id)) +
+    return '<li' + (num ? ' class="rv"' : '') + '><a class="lesson" href="#/t/' + esc(tu.id) + '">' + thumb(firstImage(tu.id)) +
       '<span class="l-body">' + (num ? '<span class="l-num">' + esc(t('tutorial.number', { n: num })) + '</span>' : '') +
       '<span class="l-title">' + esc(p.text) + missingTag(p) + '</span>' + chips(tu) + '</span>' +
       svg('chev', 'chev') + '</a></li>';
@@ -347,7 +369,7 @@
     if (st.loading || st.loadError || (st.settings.wajib_log_masuk && !me())) return '';
     var prods = st.cat.produk.filter(function (p) { return visibleTuts(p.id).length; }).length;
     var tuts = allVisibleTuts().length;
-    function one(n, label) { return '<li><b>' + esc(U.fmtNum(n, I.lang)) + '</b><span>' + esc(t(label)) + '</span></li>'; }
+    function one(n, label) { return '<li><b data-n="' + n + '">' + esc(U.fmtNum(n, I.lang)) + '</b><span>' + esc(t(label)) + '</span></li>'; }
     return '<ul class="stats">' + one(prods, 'home.stat.products') + one(tuts, 'home.stat.tutorials') + one(2, 'home.stat.langs') + '</ul>';
   }
   // A swipeable row of tutorial cards with their first picture.
@@ -512,6 +534,7 @@
     var tab = el.dataset.tab;
     if (tab === homeTab()) return;
     st.homeTab = tab;
+    st.tabAnim = true;
     render();
     var b = document.getElementById('ht-' + tab);
     if (b) b.focus({ preventScroll: true });
@@ -635,12 +658,12 @@
     else {
       h += '<ol class="steps">' + steps.map(function (l, i) {
         var tx = pick(l, 'teks');
-        return '<li class="step" id="langkah-' + (i + 1) + '"><span class="step-num" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span>' +
+        return '<li class="step rv" id="langkah-' + (i + 1) + '"><span class="step-num" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span>' +
           '<div class="step-body"><p class="step-text"><span class="vh">' + esc(t('step.label', { n: i + 1 })) + ': </span>' + esc(tx.text) + missingTag(tx) + '</p>' + shot(l, i + 1) + '</div></li>';
       }).join('') + '</ol>';
     }
 
-    h += '<section class="done-box">' + (watched(tu.id)
+    h += '<section class="done-box rv">' + (watched(tu.id)
       ? '<p class="done-ok">' + svg('check') + esc(t('tutorial.understood')) + '</p>'
       : '<button type="button" class="cta" data-act="understood" data-tid="' + esc(tu.id) + '">' + svg('check') + esc(t('tutorial.gotIt')) + '</button>') + '</section>';
 
@@ -655,7 +678,7 @@
     var nx = idx >= 0 ? sib[idx + 1] : null;
     if (nx) {
       var nimg = firstImage(nx.id);
-      h += '<a class="next-card" href="#/t/' + esc(nx.id) + '">' + (nimg ? '<span class="nc-img"><img src="' + esc(nimg) + '" alt="" loading="lazy" decoding="async"></span>' : '') +
+      h += '<a class="next-card rv" href="#/t/' + esc(nx.id) + '">' + (nimg ? '<span class="nc-img"><img src="' + esc(nimg) + '" alt="" loading="lazy" decoding="async"></span>' : '') +
         '<span class="nc-body"><span class="l-num">' + esc(t('tutorial.next')) + '</span><span class="l-title">' + esc(txt(nx, 'tajuk')) + '</span></span>' + svg('next', 'chev') + '</a>';
     }
     return h + '</main>';
@@ -1236,6 +1259,7 @@
       if (on) st.mine.kegemaran.unshift(tid); else st.mine.kegemaran = st.mine.kegemaran.filter(function (x) { return x !== tid; });
       toast(t(on ? 'fav.added' : 'fav.removed'));
       render();
+      if (on) { var f = $root.querySelector('.fav[aria-pressed="true"]'); if (f) f.classList.add('pop'); }
     }, function (e) { busy(el, false); toast(errText(e), 'err'); });
   };
   function markUnderstood(tid, el) {
@@ -1265,7 +1289,11 @@
   }
   app.ACT.understood = function (el) {
     var pos = el.getBoundingClientRect();
-    markUnderstood(el.dataset.tid, el).then(function () { render(); confetti({ getBoundingClientRect: function () { return pos; } }); }, function () { /* toast shown */ });
+    markUnderstood(el.dataset.tid, el).then(function () {
+      render();
+      var ok = $root.querySelector('.done-ok'); if (ok) ok.classList.add('pop');
+      confetti({ getBoundingClientRect: function () { return pos; } });
+    }, function () { /* toast shown */ });
   };
   app.ACT['step-go'] = function (el) {
     var m = el.closest('.stepmode');
@@ -1406,7 +1434,7 @@
   var onSearch = U.debounce(function (v) {
     st.q = v;
     var box = document.getElementById('results');
-    if (box) box.innerHTML = st.q.trim() ? searchResults() : homeBody();
+    if (box) { box.innerHTML = st.q.trim() ? searchResults() : homeBody(); reveal(); initRails(); }
   }, 120);
   function onInput(e) {
     if (e.target.id === 'q') onSearch(e.target.value);
