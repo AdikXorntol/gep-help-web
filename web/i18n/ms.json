@@ -430,5 +430,8 @@
   "delacct.userQ": "Padam akaun {name}?",
   "delacct.userQBody": "Akaun ini serta nota, soalan dan cadangannya akan dipadam selama-lamanya.",
   "delacct.userDone": "Akaun {name} telah dipadam.",
-  "err.admin-account": "Tukar peranan admin ini kepada Intern dahulu sebelum memadam akaunnya."
+  "err.admin-account": "Tukar peranan admin ini kepada Intern dahulu sebelum memadam akaunnya.",
+  "fun.kaw": "Kaw!",
+  "fun.secret": "🦅 Anda jumpa rahsia helang!",
+  "fun.cheer": "Syabas!"
 }

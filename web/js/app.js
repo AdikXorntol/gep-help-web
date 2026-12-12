@@ -178,6 +178,14 @@
     if (changed) {
       window.scrollTo(0, 0);
       if (st.prevRoute && title) { title.setAttribute('tabindex', '-1'); title.focus({ preventScroll: true }); }
+      // A short entrance when moving to another page: the page slides up, its parts come in as you scroll.
+      var main = $root.querySelector('main');
+      if (main && st.prevRoute && !st.loading) main.classList.add('enter', 'intro');
+    }
+    if (st.tabAnim) {
+      st.tabAnim = false;
+      var panel = $root.querySelector('#home-panel');
+      if (panel) panel.classList.add('tab-in');
     }
     afterRender(r);
   }
@@ -205,20 +213,34 @@
   app.captureFields = captureFields;
   app.restoreFields = restoreFields;
 
-  var revealObs = null;
-  function reveal() {
-    var els = [].slice.call($root.querySelectorAll('.intro .rv'));
-    if (!els.length) return;
-    if (!('IntersectionObserver' in window) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      els.forEach(function (e) { e.classList.add('in'); });
-      return;
-    }
-    if (revealObs) revealObs.disconnect();
-    revealObs = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); revealObs.unobserve(en.target); } });
-    }, { rootMargin: '0px 0px -8% 0px' });
-    els.forEach(function (e) { revealObs.observe(e); });
+  function calm() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  // Numbers in the hero pills count up from 0 on the first visit.
+  function countUp() {
+    var els = $root.querySelectorAll('.mast.intro .stats b[data-n]');
+    if (!els.length || calm()) return;
+    var t0 = performance.now(), dur = 700;
+    els.forEach(function (b) { b.textContent = U.fmtNum(0, I.lang); });
+    (function tick(now) {
+      var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      els.forEach(function (b) { b.textContent = U.fmtNum(Math.round(+b.dataset.n * e), I.lang); });
+      if (k < 1) requestAnimationFrame(tick);
+    })(t0);
   }
+  // Parts of a page slide in as they come into view (or once they have been scrolled past).
+  var revealQueued = false;
+  function reveal() {
+    var els = $root.querySelectorAll('.intro .rv:not(.in)');
+    if (!els.length) return;
+    if (calm()) { els.forEach(function (e) { e.classList.add('in'); }); return; }
+    var limit = innerHeight * 0.92;
+    els.forEach(function (e) { if (e.getBoundingClientRect().top < limit) e.classList.add('in'); });
+  }
+  window.addEventListener('scroll', function () {
+    if (revealQueued) return;
+    revealQueued = true;
+    requestAnimationFrame(function () { revealQueued = false; reveal(); });
+  }, { passive: true });
+  window.addEventListener('resize', reveal);
   function readBar() {
     var bar = document.querySelector('.read-bar span');
     if (!bar) return;
@@ -227,7 +249,7 @@
   }
   window.addEventListener('scroll', readBar, { passive: true });
   function afterRender(r) {
-    reveal(); readBar(); initRails();
+    reveal(); readBar(); initRails(); countUp();
     if (st.focusSearch && r.name === 'home') {
       st.focusSearch = false;
       var q = document.getElementById('q');
@@ -291,8 +313,10 @@
     return '<div class="empty-box" role="alert">' + svg(net ? 'wifiOff' : 'info') + '<strong>' + esc(net ? t('offline.title') : t('state.errorTitle')) + '</strong><p>' + esc(errText(err)) + '</p>' +
       '<button type="button" class="btn" data-act="retry">' + esc(t('state.retry')) + '</button></div>';
   }
-  function emptyBox(title, body, extra) {
-    return '<div class="empty-box">' + '<strong>' + esc(title) + '</strong>' + (body ? '<p>' + esc(body) + '</p>' : '') + (extra || '') + '</div>';
+  // The eagle from the logo, used as a small mascot. mood: 'shake' (no), 'look' (searching), 'dance' (well done).
+  function mascot(mood) { return '<img class="mascot' + (mood ? ' ' + mood : '') + '" src="img/eagle.png" width="110" height="76" alt="">'; }
+  function emptyBox(title, body, extra, mood) {
+    return '<div class="empty-box">' + (mood ? mascot(mood) : '') + '<strong>' + esc(title) + '</strong>' + (body ? '<p>' + esc(body) + '</p>' : '') + (extra || '') + '</div>';
   }
   app.loadingBox = loadingBox; app.errorBox = errorBox; app.emptyBox = emptyBox;
 
@@ -320,7 +344,7 @@
 
   function tutRow(tu, num) {
     var p = pick(tu, 'tajuk');
-    return '<li><a class="lesson" href="#/t/' + esc(tu.id) + '">' + thumb(firstImage(tu.id)) +
+    return '<li' + (num ? ' class="rv"' : '') + '><a class="lesson" href="#/t/' + esc(tu.id) + '">' + thumb(firstImage(tu.id)) +
       '<span class="l-body">' + (num ? '<span class="l-num">' + esc(t('tutorial.number', { n: num })) + '</span>' : '') +
       '<span class="l-title">' + esc(p.text) + missingTag(p) + '</span>' + chips(tu) + '</span>' +
       svg('chev', 'chev') + '</a></li>';
@@ -332,7 +356,7 @@
     var intro = !st.loading && !st.loadError && !st.homeIntroDone;
     if (intro) st.homeIntroDone = true;
     var h = '<header class="mast hero' + (intro ? ' intro' : '') + '"><div class="mast-in"><div class="brand">' + U.BRAND + '<span class="brand-name">GEP Guide</span><span class="sp"></span>' + searchKey() + langToggle() + accountBtn() + '</div>' +
-      '<p class="greet">' + esc(greeting()) + (me() && me().nama ? ', ' + esc(me().nama.split(' ')[0]) : '') + '</p>' +
+      '<p class="greet">' + esc(greeting()) + (me() && me().nama ? ', ' + esc(me().nama.split(' ')[0]) : '') + ' <span class="wave" aria-hidden="true">👋</span></p>' +
       '<h1>' + esc(tx('home.title')) + '</h1>' + heroStats() +
       '<form class="search" role="search" data-form="search"><label class="vh" for="q">' + esc(t('search.label')) + '</label>' + svg('search') +
       '<input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="' + esc(t('search.placeholder')) + '" value="' + esc(st.q) + '"></form>' +
@@ -347,7 +371,7 @@
     if (st.loading || st.loadError || (st.settings.wajib_log_masuk && !me())) return '';
     var prods = st.cat.produk.filter(function (p) { return visibleTuts(p.id).length; }).length;
     var tuts = allVisibleTuts().length;
-    function one(n, label) { return '<li><b>' + esc(U.fmtNum(n, I.lang)) + '</b><span>' + esc(t(label)) + '</span></li>'; }
+    function one(n, label) { return '<li><b data-n="' + n + '">' + esc(U.fmtNum(n, I.lang)) + '</b><span>' + esc(t(label)) + '</span></li>'; }
     return '<ul class="stats">' + one(prods, 'home.stat.products') + one(tuts, 'home.stat.tutorials') + one(2, 'home.stat.langs') + '</ul>';
   }
   // A swipeable row of tutorial cards with their first picture.
@@ -411,10 +435,11 @@
     var all = allVisibleTuts(), total = all.length;
     if (!total) return '';
     var done = all.filter(function (x) { return watched(x.id); }).length, pct = Math.round(done * 100 / total);
-    return '<section class="block"><div class="prog rv"><div class="prog-top"><span class="prog-k">' + esc(t('home.progress')) + '</span>' +
+    return '<section class="block"><div class="prog rv' + (done >= total ? ' all' : '') + '"><div class="prog-top"><span class="prog-k">' + esc(t('home.progress')) + '</span>' +
       '<span class="prog-n"><b>' + esc(U.fmtNum(done, I.lang)) + '</b>/' + esc(U.fmtNum(total, I.lang)) + '</span></div>' +
       '<div class="prog-bar" role="progressbar" aria-label="' + esc(t('home.progress')) + '" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + done + '"><span style="width:' + pct + '%"></span></div>' +
-      '<p>' + esc(done >= total ? t('home.progressDone') : t('home.progressBody', { n: U.fmtNum(done, I.lang), total: U.fmtNum(total, I.lang) })) + '</p></div></section>';
+      '<p>' + esc(done >= total ? t('home.progressDone') : t('home.progressBody', { n: U.fmtNum(done, I.lang), total: U.fmtNum(total, I.lang) })) + '</p>' +
+      (done >= total ? '<div class="prog-party" aria-hidden="true">' + mascot('dance') + '<span class="trophy">🏆</span></div>' : '') + '</div></section>';
   }
   function startHere() {
     var firsts = st.cat.produk.map(function (p) { return visibleTuts(p.id).filter(function (x) { return x.status === 'terbit'; })[0]; }).filter(Boolean);
@@ -494,14 +519,14 @@
     } else if (tab === 'fav') {
       h += '<section class="block"><h2 class="sec-h">' + svg('starOn', 'h-ic') + esc(t('home.favourites')) + '</h2>';
       if (favs.length) h += '<ul class="log">' + favs.map(function (x) { return tutRow(x); }).join('') + '</ul>';
-      else if (!me()) h += emptyBox(t('home.favGuestTitle'), t('home.favGuestBody'), '<button type="button" class="btn primary" data-act="login">' + esc(t('auth.signIn')) + '</button>');
-      else h += emptyBox(t('home.favEmptyTitle'), t('home.favEmptyBody'));
+      else if (!me()) h += emptyBox(t('home.favGuestTitle'), t('home.favGuestBody'), '<button type="button" class="btn primary" data-act="login">' + esc(t('auth.signIn')) + '</button>', 'look');
+      else h += emptyBox(t('home.favEmptyTitle'), t('home.favEmptyBody'), '', 'look');
       h += '</section>';
     } else {
       var fresh = recentTuts();
       h += '<section class="block"><h2 class="sec-h">' + esc(t('home.new')) + '</h2>';
       if (fresh.length) h += '<ul class="log">' + fresh.map(function (x) { return tutRow(x); }).join('') + '</ul>';
-      else h += emptyBox(t('home.newEmptyTitle'), t('home.newEmptyBody'));
+      else h += emptyBox(t('home.newEmptyTitle'), t('home.newEmptyBody'), '', 'look');
       h += '</section>';
     }
     h += '</div>' + footer();
@@ -512,6 +537,7 @@
     var tab = el.dataset.tab;
     if (tab === homeTab()) return;
     st.homeTab = tab;
+    st.tabAnim = true;
     render();
     var b = document.getElementById('ht-' + tab);
     if (b) b.focus({ preventScroll: true });
@@ -557,7 +583,7 @@
       return { x: x, score: score };
     }).filter(Boolean).sort(function (a, b) { return b.score - a.score; });
     var h = '<section class="block"><h2 class="sec-h">' + esc(I.tn('search.results', hits.length, { n: U.fmtNum(hits.length, I.lang) })) + '</h2>';
-    if (!hits.length) h += emptyBox(t('search.none'), t('search.noneHint'), '<button type="button" class="btn" data-act="suggest">' + esc(t('suggest.button')) + '</button>');
+    if (!hits.length) h += emptyBox(t('search.none'), t('search.noneHint'), '<button type="button" class="btn" data-act="suggest">' + esc(t('suggest.button')) + '</button>', 'shake');
     else h += '<ul class="log">' + hits.map(function (o) { return tutRow(o.x); }).join('') + '</ul>';
     return h + '</section>';
   }
@@ -571,7 +597,7 @@
     if (st.loadError) return h + errorBox(st.loadError) + '</main>';
     if (st.settings.wajib_log_masuk && !me()) return h + loginWall() + '</main>';
     if (!p && tryFetchMissing('p:' + r.parts[1])) return h + loadingBox() + '</main>';
-    if (!p) return h + emptyBox(t('notfound.title'), t('notfound.body'), '<a class="btn" href="#/">' + esc(t('nav.home')) + '</a>') + '</main>';
+    if (!p) return h + emptyBox(t('notfound.title'), t('notfound.body'), '<a class="btn" href="#/">' + esc(t('nav.home')) + '</a>', 'look') + '</main>';
     var d = pick(p, 'keterangan');
     var tuts = visibleTuts(p.id);
     h += '<div class="p-head">' + patch(p, 'lg') + '<div><h1>' + esc(txt(p, 'nama')) + '</h1>' + (d.text ? '<p>' + esc(d.text) + missingTag(d) + '</p>' : '') +
@@ -602,7 +628,7 @@
     if (st.loadError) return h + errorBox(st.loadError) + '</main>';
     if (!tu && st.settings.wajib_log_masuk && !me()) return h + loginWall() + '</main>';
     if (!tu && tryFetchMissing('t:' + r.parts[1])) return h + loadingBox() + '</main>';
-    if (!tu) return h + emptyBox(t('notfound.title'), t('notfound.body'), '<a class="btn" href="#/">' + esc(t('nav.home')) + '</a>') + '</main>';
+    if (!tu) return h + emptyBox(t('notfound.title'), t('notfound.body'), '<a class="btn" href="#/">' + esc(t('nav.home')) + '</a>', 'look') + '</main>';
     var steps = st.steps[tu.id] || [];
     var title = pick(tu, 'tajuk'), sum = pick(tu, 'ringkasan');
     var vid = videoOf(tu);
@@ -635,12 +661,12 @@
     else {
       h += '<ol class="steps">' + steps.map(function (l, i) {
         var tx = pick(l, 'teks');
-        return '<li class="step" id="langkah-' + (i + 1) + '"><span class="step-num" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span>' +
+        return '<li class="step rv" id="langkah-' + (i + 1) + '"><span class="step-num" aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</span>' +
           '<div class="step-body"><p class="step-text"><span class="vh">' + esc(t('step.label', { n: i + 1 })) + ': </span>' + esc(tx.text) + missingTag(tx) + '</p>' + shot(l, i + 1) + '</div></li>';
       }).join('') + '</ol>';
     }
 
-    h += '<section class="done-box">' + (watched(tu.id)
+    h += '<section class="done-box rv">' + (watched(tu.id)
       ? '<p class="done-ok">' + svg('check') + esc(t('tutorial.understood')) + '</p>'
       : '<button type="button" class="cta" data-act="understood" data-tid="' + esc(tu.id) + '">' + svg('check') + esc(t('tutorial.gotIt')) + '</button>') + '</section>';
 
@@ -655,7 +681,7 @@
     var nx = idx >= 0 ? sib[idx + 1] : null;
     if (nx) {
       var nimg = firstImage(nx.id);
-      h += '<a class="next-card" href="#/t/' + esc(nx.id) + '">' + (nimg ? '<span class="nc-img"><img src="' + esc(nimg) + '" alt="" loading="lazy" decoding="async"></span>' : '') +
+      h += '<a class="next-card rv" href="#/t/' + esc(nx.id) + '">' + (nimg ? '<span class="nc-img"><img src="' + esc(nimg) + '" alt="" loading="lazy" decoding="async"></span>' : '') +
         '<span class="nc-body"><span class="l-num">' + esc(t('tutorial.next')) + '</span><span class="l-title">' + esc(txt(nx, 'tajuk')) + '</span></span>' + svg('next', 'chev') + '</a>';
     }
     return h + '</main>';
@@ -790,6 +816,68 @@
       }, function (e) { busy(el, false); toast(errText(e), 'err'); });
     });
   };
+  // A form shakes its head when an error message appears in it.
+  if ('MutationObserver' in window) {
+    new MutationObserver(function (list) {
+      if (calm()) return;
+      list.forEach(function (m) {
+        var n = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+        var err = n && n.closest && n.closest('.err');
+        if (!err || !err.textContent.trim()) return;
+        var box = err.closest('form, .sheet');
+        if (!box) return;
+        box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+      });
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  }
+  var logoTaps = [];
+  function logoTap(img) {
+    if (calm()) return;
+    img.classList.remove('roll'); void img.offsetWidth; img.classList.add('roll');
+    var brand = img.closest('.brand');
+    if (brand && !brand.querySelector('.kaw')) {
+      var b = document.createElement('span');
+      b.className = 'kaw'; b.setAttribute('aria-hidden', 'true'); b.textContent = t('fun.kaw');
+      brand.appendChild(b);
+      setTimeout(function () { b.remove(); }, 1100);
+    }
+    var now = Date.now();
+    logoTaps = logoTaps.filter(function (x) { return now - x < 1800; }).concat(now);
+    if (logoTaps.length >= 5) { logoTaps = []; flyEagle(); toast(t('fun.secret')); }
+  }
+  function flyEagle() {
+    if (calm() || document.querySelector('.fly-eagle')) return;
+    var e = document.createElement('div');
+    e.className = 'fly-eagle'; e.setAttribute('aria-hidden', 'true');
+    e.innerHTML = '<img src="img/eagle.png" alt="">';
+    document.body.appendChild(e);
+    setTimeout(function () { e.remove(); }, 3200);
+  }
+  // A small eagle pops up from the corner to cheer.
+  function cheer(text) {
+    if (calm() || document.querySelector('.cheer')) return;
+    var c = document.createElement('div');
+    c.className = 'cheer'; c.setAttribute('aria-hidden', 'true');
+    c.innerHTML = '<span class="cheer-say">' + esc(text) + '</span><img src="img/eagle.png" alt="">';
+    document.body.appendChild(c);
+    setTimeout(function () { c.remove(); }, 2300);
+  }
+  // Little stars burst from a button (used for "Save").
+  function sparkle(el) {
+    if (calm() || !el) return;
+    var r = el.getBoundingClientRect(), box = document.createElement('div');
+    box.className = 'sparkle'; box.setAttribute('aria-hidden', 'true');
+    box.style.left = (r.left + 26) + 'px'; box.style.top = (r.top + r.height / 2) + 'px';
+    for (var i = 0; i < 7; i++) {
+      var s = document.createElement('i'), a = (i / 7) * Math.PI * 2;
+      s.textContent = '★';
+      s.style.setProperty('--x', Math.round(Math.cos(a) * 34) + 'px');
+      s.style.setProperty('--y', Math.round(Math.sin(a) * 34) + 'px');
+      box.appendChild(s);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 750);
+  }
   var ROLE_RANK = { tetamu: -1, staf: 1, admin: 3 };
   function higherRoles() { return ['admin'].filter(function (r) { return ROLE_RANK[r] > ROLE_RANK[role()]; }); }
   function roleBox(rows) {
@@ -835,7 +923,7 @@
   };
 
   VIEWS.notfound = function () {
-    return topbar('#/', '') + '<main class="page"><h1 class="page-h">' + esc(t('notfound.title')) + '</h1>' + emptyBox(t('notfound.title'), t('notfound.body'), '<a class="btn" href="#/">' + esc(t('nav.home')) + '</a>') + '</main>';
+    return topbar('#/', '') + '<main class="page"><h1 class="page-h">' + esc(t('notfound.title')) + '</h1>' + emptyBox(t('notfound.title'), t('notfound.body'), '<a class="btn" href="#/">' + esc(t('nav.home')) + '</a>', 'look') + '</main>';
   };
 
   /* ======================= layers (sheets, lightbox, video, welcome) ======================= */
@@ -1236,6 +1324,7 @@
       if (on) st.mine.kegemaran.unshift(tid); else st.mine.kegemaran = st.mine.kegemaran.filter(function (x) { return x !== tid; });
       toast(t(on ? 'fav.added' : 'fav.removed'));
       render();
+      if (on) { var f = $root.querySelector('.fav[aria-pressed="true"]'); if (f) { f.classList.add('pop'); sparkle(f); } }
     }, function (e) { busy(el, false); toast(errText(e), 'err'); });
   };
   function markUnderstood(tid, el) {
@@ -1265,7 +1354,12 @@
   }
   app.ACT.understood = function (el) {
     var pos = el.getBoundingClientRect();
-    markUnderstood(el.dataset.tid, el).then(function () { render(); confetti({ getBoundingClientRect: function () { return pos; } }); }, function () { /* toast shown */ });
+    markUnderstood(el.dataset.tid, el).then(function () {
+      render();
+      var ok = $root.querySelector('.done-ok'); if (ok) ok.classList.add('pop');
+      confetti({ getBoundingClientRect: function () { return pos; } });
+      cheer(t('fun.cheer'));
+    }, function () { /* toast shown */ });
   };
   app.ACT['step-go'] = function (el) {
     var m = el.closest('.stepmode');
@@ -1387,6 +1481,8 @@
 
   /* ======================= events ======================= */
   function onClick(e) {
+    var logo = e.target.closest('.mast .brand-mark, .w-top .brand-mark');
+    if (logo) logoTap(logo);
     var el = e.target.closest('[data-act]');
     if (el && !el.disabled) {
       var fn = app.ACT[el.dataset.act];
@@ -1406,7 +1502,7 @@
   var onSearch = U.debounce(function (v) {
     st.q = v;
     var box = document.getElementById('results');
-    if (box) box.innerHTML = st.q.trim() ? searchResults() : homeBody();
+    if (box) { box.innerHTML = st.q.trim() ? searchResults() : homeBody(); reveal(); initRails(); }
   }, 120);
   function onInput(e) {
     if (e.target.id === 'q') onSearch(e.target.value);
