@@ -519,14 +519,14 @@
     } else if (tab === 'fav') {
       h += '<section class="block"><h2 class="sec-h">' + svg('starOn', 'h-ic') + esc(t('home.favourites')) + '</h2>';
       if (favs.length) h += '<ul class="log">' + favs.map(function (x) { return tutRow(x); }).join('') + '</ul>';
-      else if (!me()) h += emptyBox(t('home.favGuestTitle'), t('home.favGuestBody'), '<button type="button" class="btn primary" data-act="login">' + esc(t('auth.signIn')) + '</button>');
-      else h += emptyBox(t('home.favEmptyTitle'), t('home.favEmptyBody'));
+      else if (!me()) h += emptyBox(t('home.favGuestTitle'), t('home.favGuestBody'), '<button type="button" class="btn primary" data-act="login">' + esc(t('auth.signIn')) + '</button>', 'look');
+      else h += emptyBox(t('home.favEmptyTitle'), t('home.favEmptyBody'), '', 'look');
       h += '</section>';
     } else {
       var fresh = recentTuts();
       h += '<section class="block"><h2 class="sec-h">' + esc(t('home.new')) + '</h2>';
       if (fresh.length) h += '<ul class="log">' + fresh.map(function (x) { return tutRow(x); }).join('') + '</ul>';
-      else h += emptyBox(t('home.newEmptyTitle'), t('home.newEmptyBody'));
+      else h += emptyBox(t('home.newEmptyTitle'), t('home.newEmptyBody'), '', 'look');
       h += '</section>';
     }
     h += '</div>' + footer();

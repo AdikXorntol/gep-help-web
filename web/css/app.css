@@ -717,3 +717,62 @@ main.enter .t-hero::after { animation: stripeIn 0.6s var(--ease) 0.15s both; }
 /* forms shake their head at an error */
 .shake { animation: formShake 0.4s ease-in-out; }
 @keyframes formShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+
+/* ---------- motion in lists: favourites, recently added, tutorial lists ---------- */
+/* rows slide in one after another when a home tab opens */
+.home-panel.tab-in .log li { animation: rowIn 0.32s var(--ease) both; }
+.home-panel.tab-in .log li:nth-child(2) { animation-delay: 0.05s; }
+.home-panel.tab-in .log li:nth-child(3) { animation-delay: 0.1s; }
+.home-panel.tab-in .log li:nth-child(4) { animation-delay: 0.15s; }
+.home-panel.tab-in .log li:nth-child(5) { animation-delay: 0.2s; }
+.home-panel.tab-in .log li:nth-child(n+6) { animation-delay: 0.25s; }
+.home-panel.tab-in .empty-box { animation: rowIn 0.32s var(--ease) both; }
+@keyframes rowIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* every tutorial row: lifts a little, the arrow nudges, the picture zooms */
+.lesson { transition: transform 0.2s ease-out, border-color 0.2s ease-out, background 0.2s ease-out; }
+.lesson:hover { transform: translateY(-2px); border-color: var(--line-2); }
+.lesson .chev { transition: transform 0.2s ease-out, color 0.2s ease-out; }
+.lesson:hover .chev { transform: translateX(3px); color: var(--ink); }
+.lesson .l-num { transition: color 0.2s ease-out; }
+.lesson:hover .l-num { color: var(--amber); }
+/* "Pick up where you left off": the arrow beckons */
+.cont .chev { animation: beckon 1.6s ease-in-out 1s 3; }
+@keyframes beckon { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+.cont { transition: transform 0.2s ease-out, border-color 0.2s ease-out; }
+.cont:hover { transform: translateY(-2px); border-color: var(--line-2); }
+/* the count badge on the Favourites tab pops in */
+.intro .home-tabs .count { animation: pop 0.4s var(--ease) 0.3s both; }
+@media (prefers-reduced-motion: reduce) {
+  .lesson:hover, .cont:hover, .lesson:hover .chev { transform: none; }
+}
+/* the Products tab: cards and rows come in one after another when the tab opens */
+.home-panel.tab-in .product.poster, .home-panel.tab-in .rail li, .home-panel.tab-in .prog, .home-panel.tab-in .cont, .home-panel.tab-in .faq details { animation: rowIn 0.32s var(--ease) both; }
+.home-panel.tab-in .list li:nth-child(2) .product.poster, .home-panel.tab-in .rail li:nth-child(2) { animation-delay: 0.06s; }
+.home-panel.tab-in .list li:nth-child(3) .product.poster, .home-panel.tab-in .rail li:nth-child(3) { animation-delay: 0.12s; }
+.home-panel.tab-in .list li:nth-child(n+4) .product.poster, .home-panel.tab-in .rail li:nth-child(n+4) { animation-delay: 0.18s; }
+/* product cards on the home page: the colour patch wiggles on hover */
+.product.poster .patch { transition: transform 0.2s ease-out; }
+.product.poster:hover .patch { transform: rotate(-6deg) scale(1.06); }
+
+/* product page: the header comes in, then the tutorial rows one by one */
+main.enter .p-head .patch { animation: pop 0.45s var(--ease) 0.05s both; }
+main.enter .p-head h1, main.enter .p-head p { animation: rowIn 0.35s var(--ease) 0.08s both; }
+main.enter .p-head p { animation-delay: 0.14s; }
+.intro ol.log li.rv:nth-child(4) { transition-delay: 0.15s; }
+.intro ol.log li.rv:nth-child(5) { transition-delay: 0.2s; }
+.intro ol.log li.rv:nth-child(n+6) { transition-delay: 0.25s; }
+.intro ol.log li.rv .l-num { transition: color 0.3s ease-out 0.3s; }
+.intro ol.log li.rv.in .l-num { color: var(--amber); }
+
+/* tutorial page: the info pills pop in one by one, pictures fade in */
+main.enter .t-meta li { animation: pop 0.38s var(--ease) both; }
+main.enter .t-meta li:nth-child(1) { animation-delay: 0.15s; }
+main.enter .t-meta li:nth-child(2) { animation-delay: 0.22s; }
+main.enter .t-meta li:nth-child(3) { animation-delay: 0.29s; }
+main.enter .t-meta li:nth-child(4) { animation-delay: 0.36s; }
+.intro .step.rv .shot { opacity: 0; transform: scale(0.98); transition: opacity 0.4s ease-out 0.15s, transform 0.4s var(--ease) 0.15s; }
+.intro .step.rv.in .shot { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .product.poster:hover .patch { transform: none; }
+  .intro .step.rv .shot { opacity: 1; transform: none; }
+}
