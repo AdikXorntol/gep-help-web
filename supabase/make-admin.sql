@@ -7,11 +7,11 @@
 -- =====================================================================
 
 update public.profiles
-set peranan = 'admin'
-where emel = lower(trim('emel.anda@contoh.com'));
+set role = 'admin'
+where email = lower(trim('emel.anda@contoh.com'));
 
-select emel, nama, peranan
+select email, name, role
 from public.profiles
-where emel = lower(trim('emel.anda@contoh.com'));
+where email = lower(trim('emel.anda@contoh.com'));
 
 -- Tiada baris? Semak ejaan e-mel, atau pastikan anda sudah mendaftar di website.

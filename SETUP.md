@@ -103,6 +103,8 @@ Kadang-kadang ciri baharu memerlukan perubahan pada pangkalan data. Bila diberit
 
 Kalau website memaparkan *"Pangkalan data perlu dikemas kini"*, itu tandanya langkah ini belum dibuat.
 
+**Nama English (Disember 2026).** Jadual dan lajur kini bernama dalam bahasa Inggeris, contohnya `produk` → `products`, `langkah` → `steps`, `tetapan` → `settings`, `tajuk_ms` → `title_ms`. Bagi projek sedia ada, jalankan `schema.sql` terbaru sekali seperti di atas: ia menukar nama jadual dan lajur lama **tanpa membuang data**. Buat langkah ini sejurus selepas website baharu diterbitkan, kerana website baharu hanya kenal nama English. Fungsi, dasar RLS, nilai seperti `'staf'` / `'terbit'`, dan bucket gambar `langkah` tidak ditukar.
+
 ## Perkara penting
 
 - **Projek percuma berhenti selepas 7 hari tanpa aktiviti.** Aliran kerja *Keep Supabase awake* di GitHub menghantar satu permintaan kecil setiap 2 hari. Kalau projek tetap berhenti, buka Supabase → pilih projek → **Resume project** (data tidak hilang).

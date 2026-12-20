@@ -20,4 +20,4 @@ jobs:
           url=$(grep -oE "supabaseUrl: *'[^']*'" web/config.js | sed -E "s/.*'([^']*)'/\1/")
           key=$(grep -oE "supabaseAnonKey: *'[^']*'" web/config.js | sed -E "s/.*'([^']*)'/\1/")
           if [ -z "$url" ] || [ -z "$key" ]; then echo "config.js has no Supabase keys yet (demo mode); nothing to do."; exit 0; fi
-          curl -fsS "$url/rest/v1/tetapan?select=id" -H "apikey: $key" && echo && echo "Supabase is awake."
+          curl -fsS "$url/rest/v1/settings?select=id" -H "apikey: $key" && echo && echo "Supabase is awake."

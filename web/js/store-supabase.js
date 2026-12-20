@@ -6,6 +6,43 @@
   var BUCKET = 'langkah';
   var PAGE = 1000;
 
+  /* Database names are English (supabase/schema.sql, December 2026); the rest of the website still uses
+     the original Malay field names. Everything going to or coming from Supabase is renamed here. */
+  var TABLE = {
+    profiles: 'profiles', tetapan: 'settings', soalan_lazim: 'faqs', produk: 'products', tutorial: 'tutorials',
+    langkah: 'steps', nota: 'notes', kegemaran: 'favourites', ditonton: 'completions', soalan: 'questions',
+    cadangan: 'suggestions', laporan: 'reports', permohonan_peranan: 'role_requests'
+  };
+  var COL = {
+    emel: 'email', nama: 'name', peranan: 'role', bahasa: 'language', dicipta: 'created_at', dikemas_kini: 'updated_at',
+    susunan: 'sort_order', wajib_log_masuk: 'require_sign_in',
+    soalan_ms: 'question_ms', soalan_en: 'question_en', jawapan_ms: 'answer_ms', jawapan_en: 'answer_en',
+    kod: 'code', nama_ms: 'name_ms', nama_en: 'name_en', keterangan_ms: 'description_ms', keterangan_en: 'description_en',
+    warna: 'color', produk_id: 'product_id', tajuk_ms: 'title_ms', tajuk_en: 'title_en', ringkasan_ms: 'summary_ms',
+    ringkasan_en: 'summary_en', audiens: 'audience', dicipta_oleh: 'created_by', diterbit_pada: 'published_at',
+    teks_ms: 'text_ms', teks_en: 'text_en', gambar_path: 'image_path', gambar_lebar: 'image_width',
+    gambar_tinggi: 'image_height', penanda: 'markers', jawapan: 'answer', dijawab_pada: 'answered_at',
+    tajuk: 'title', butiran: 'details', jenis: 'type', peranan_semasa: 'from_role', sebab: 'reason',
+    diproses_pada: 'processed_at'
+  };
+  var BACK = { text: 'teks', texts: 'teks' };
+  Object.keys(COL).forEach(function (k) { BACK[COL[k]] = k; });
+  function T(table) { return TABLE[table] || table; }
+  function dbCol(table, c) { return c === 'teks' ? (table === 'tetapan' ? 'texts' : 'text') : (COL[c] || c); }
+  function sel(table, cols) { return cols.split(',').map(function (c) { return dbCol(table, c.trim()); }).join(','); }
+  function toDb(table, obj) {
+    var o = {};
+    Object.keys(obj).forEach(function (k) { o[dbCol(table, k)] = obj[k]; });
+    return o;
+  }
+  function fromDbRow(row) {
+    if (!row || typeof row !== 'object') return row;
+    var o = {};
+    Object.keys(row).forEach(function (k) { o[BACK[k] || k] = row[k]; });
+    return o;
+  }
+  function fromDb(data) { return Array.isArray(data) ? data.map(fromDbRow) : fromDbRow(data); }
+
   function StoreError(code, cause) {
     var e = new Error(code);
     e.code = code;
@@ -72,8 +109,8 @@
 
     function loadProfile(user) {
       if (!user) { S.me = null; return Promise.resolve(null); }
-      return sb.from('profiles').select('id,emel,nama,peranan,bahasa').eq('id', user.id).maybeSingle().then(function (res) {
-        var p = res.data || {};
+      return sb.from('profiles').select(sel('profiles', 'id,emel,nama,peranan,bahasa')).eq('id', user.id).maybeSingle().then(function (res) {
+        var p = fromDb(res.data) || {};
         if (res.error && !U.isNetworkError(res.error)) console.warn('profile', res.error.message);
         var cached = U.local.get('gep_profile_' + user.id, null);
         if (res.error && cached) p = cached;
@@ -167,7 +204,7 @@
       var f = {};
       if (fields.nama != null) f.nama = String(fields.nama).slice(0, 80);
       if (fields.bahasa === 'ms' || fields.bahasa === 'en') f.bahasa = fields.bahasa;
-      return sb.from('profiles').update(f).eq('id', S.me.id).select('id,emel,nama,peranan,bahasa').single().then(must).then(function (p) {
+      return sb.from('profiles').update(toDb('profiles', f)).eq('id', S.me.id).select(sel('profiles', 'id,emel,nama,peranan,bahasa')).single().then(must).then(fromDb).then(function (p) {
         S.me.nama = p.nama; S.me.bahasa = p.bahasa;
         U.local.set('gep_profile_' + S.me.id, S.me);
         return S.me;
@@ -178,8 +215,8 @@
     function selectAll(table, cols) {
       var rows = [];
       function page(from) {
-        return sb.from(table).select(cols || '*').order('susunan', { ascending: true }).order('dicipta', { ascending: true }).order('id', { ascending: true })
-          .range(from, from + PAGE - 1).then(must).then(function (data) {
+        return sb.from(T(table)).select(cols ? sel(table, cols) : '*').order(dbCol(table, 'susunan'), { ascending: true }).order(dbCol(table, 'dicipta'), { ascending: true }).order('id', { ascending: true })
+          .range(from, from + PAGE - 1).then(must).then(fromDb).then(function (data) {
             rows = rows.concat(data || []);
             return (data || []).length === PAGE ? page(from + PAGE) : rows;
           });
@@ -202,9 +239,9 @@
     };
     // Older databases (schema.sql not re-run yet) have no "teks" column: fall back to the basic columns.
     function selectSettings() {
-      return sb.from('tetapan').select('whatsapp,wajib_log_masuk,teks').eq('id', 1).maybeSingle().then(must).catch(function (err) {
+      return sb.from(T('tetapan')).select(sel('tetapan', 'whatsapp,wajib_log_masuk,teks')).eq('id', 1).maybeSingle().then(must).then(fromDb).catch(function (err) {
         if (err.code === 'network') throw err;
-        return sb.from('tetapan').select('whatsapp,wajib_log_masuk').eq('id', 1).maybeSingle().then(must);
+        return sb.from(T('tetapan')).select(sel('tetapan', 'whatsapp,wajib_log_masuk')).eq('id', 1).maybeSingle().then(must).then(fromDb);
       });
     }
     S.loadSettings = function () {
@@ -223,7 +260,7 @@
       if (s.whatsapp !== undefined) row.whatsapp = s.whatsapp;
       if (s.wajib_log_masuk !== undefined) row.wajib_log_masuk = !!s.wajib_log_masuk;
       if (s.teks !== undefined) row.teks = s.teks;
-      return sb.from('tetapan').update(row).eq('id', 1).select('*').single().then(must).then(function (r) {
+      return sb.from(T('tetapan')).update(toDb('tetapan', row)).eq('id', 1).select('*').single().then(must).then(fromDb).then(function (r) {
         if (!r.teks || typeof r.teks !== 'object') r.teks = {};
         U.local.set('gep_cache_settings', r);
         return r;
@@ -234,7 +271,7 @@
     var FAQ_COLS = ['soalan_ms', 'soalan_en', 'jawapan_ms', 'jawapan_en', 'susunan'];
     // null = no FAQ table yet (schema.sql not re-run): the site then shows its built-in questions.
     S.listFaq = function () {
-      return sb.from('soalan_lazim').select('*').order('susunan').then(must).then(function (rows) {
+      return sb.from(T('soalan_lazim')).select('*').order(dbCol('soalan_lazim', 'susunan')).then(must).then(fromDb).then(function (rows) {
         rows = rows || [];
         U.local.set('gep_cache_faq', rows);
         return rows;
@@ -255,12 +292,12 @@
       return o;
     }
     function save(table, cols, row) {
-      var f = pickCols(row, cols);
-      var q = row.id ? sb.from(table).update(f).eq('id', row.id) : sb.from(table).insert(f);
-      return q.select('*').single().then(must);
+      var f = toDb(table, pickCols(row, cols));
+      var q = row.id ? sb.from(T(table)).update(f).eq('id', row.id) : sb.from(T(table)).insert(f);
+      return q.select('*').single().then(must).then(fromDb);
     }
     function del(table, id) {
-      return sb.from(table).delete().eq('id', id).select('id').then(must).then(function (rows) {
+      return sb.from(T(table)).delete().eq('id', id).select('id').then(must).then(function (rows) {
         if (!rows || !rows.length) throw StoreError('permission');
         return true;
       });
@@ -272,12 +309,12 @@
 
     function imagesOfTutorials(ids) {
       if (!ids.length) return Promise.resolve([]);
-      return sb.from('langkah').select('gambar_path').in('tutorial_id', ids).then(must).then(function (rows) {
+      return sb.from(T('langkah')).select(sel('langkah', 'gambar_path')).in('tutorial_id', ids).then(must).then(fromDb).then(function (rows) {
         return (rows || []).map(function (r) { return r.gambar_path; });
       });
     }
     S.deleteProduk = function (id) {
-      return sb.from('tutorial').select('id').eq('produk_id', id).then(must).then(function (rows) {
+      return sb.from(T('tutorial')).select('id').eq(dbCol('tutorial', 'produk_id'), id).then(must).then(function (rows) {
         return imagesOfTutorials((rows || []).map(function (r) { return r.id; }));
       }).then(function (paths) {
         return del('produk', id).then(function () { return S.removeImages(paths); });
@@ -294,7 +331,7 @@
     S.reorder = function (table, ids) {
       if (['produk', 'tutorial', 'langkah', 'soalan_lazim'].indexOf(table) < 0) return Promise.reject(StoreError('invalid'));
       return Promise.all(ids.map(function (id, i) {
-        return sb.from(table).update({ susunan: i + 1 }).eq('id', id).select('id').then(must);
+        return sb.from(T(table)).update(toDb(table, { susunan: i + 1 })).eq('id', id).select('id').then(must);
       }));
     };
 
@@ -345,9 +382,9 @@
       }
       var uid = S.me.id;
       return Promise.all([
-        sb.from('nota').select('tutorial_id,teks').eq('user_id', uid).then(must),
-        sb.from('kegemaran').select('tutorial_id').eq('user_id', uid).order('dicipta', { ascending: false }).then(must),
-        sb.from('ditonton').select('tutorial_id').eq('user_id', uid).then(must)
+        sb.from(T('nota')).select(sel('nota', 'tutorial_id,teks')).eq('user_id', uid).then(must).then(fromDb),
+        sb.from(T('kegemaran')).select('tutorial_id').eq('user_id', uid).order(dbCol('kegemaran', 'dicipta'), { ascending: false }).then(must),
+        sb.from(T('ditonton')).select('tutorial_id').eq('user_id', uid).then(must)
       ]).then(function (r) {
         var mine = { nota: {}, kegemaran: [], ditonton: [] };
         r[0].forEach(function (n) { mine.nota[n.tutorial_id] = n.teks; });
@@ -363,13 +400,13 @@
     S.saveNota = function (tid, teks) {
       if (!S.me) return Promise.reject(StoreError('permission'));
       teks = String(teks || '').trim().slice(0, 2000);
-      if (!teks) return sb.from('nota').delete().eq('user_id', S.me.id).eq('tutorial_id', tid).then(must);
-      return sb.from('nota').upsert({ user_id: S.me.id, tutorial_id: tid, teks: teks }, { onConflict: 'user_id,tutorial_id' }).then(must);
+      if (!teks) return sb.from(T('nota')).delete().eq('user_id', S.me.id).eq('tutorial_id', tid).then(must);
+      return sb.from(T('nota')).upsert(toDb('nota', { user_id: S.me.id, tutorial_id: tid, teks: teks }), { onConflict: 'user_id,tutorial_id' }).then(must);
     };
     S.setKegemaran = function (tid, on) {
       if (!S.me) return Promise.reject(StoreError('permission'));
-      if (on) return sb.from('kegemaran').upsert({ user_id: S.me.id, tutorial_id: tid }, { onConflict: 'user_id,tutorial_id', ignoreDuplicates: true }).then(must);
-      return sb.from('kegemaran').delete().eq('user_id', S.me.id).eq('tutorial_id', tid).then(must);
+      if (on) return sb.from(T('kegemaran')).upsert({ user_id: S.me.id, tutorial_id: tid }, { onConflict: 'user_id,tutorial_id', ignoreDuplicates: true }).then(must);
+      return sb.from(T('kegemaran')).delete().eq('user_id', S.me.id).eq('tutorial_id', tid).then(must);
     };
     S.markDitonton = function (tid) {
       if (!S.me) {
@@ -377,79 +414,81 @@
         if (w.indexOf(tid) < 0) { w.push(tid); U.local.set(guestKey, w); }
         return Promise.resolve();
       }
-      return sb.from('ditonton').upsert({ user_id: S.me.id, tutorial_id: tid }, { onConflict: 'user_id,tutorial_id', ignoreDuplicates: true }).then(must);
+      return sb.from(T('ditonton')).upsert({ user_id: S.me.id, tutorial_id: tid }, { onConflict: 'user_id,tutorial_id', ignoreDuplicates: true }).then(must);
     };
 
     S.listSoalan = function (tid) {
-      return sb.from('soalan').select('*').eq('tutorial_id', tid).order('dicipta', { ascending: true }).then(must);
+      return sb.from(T('soalan')).select('*').eq('tutorial_id', tid).order(dbCol('soalan', 'dicipta'), { ascending: true }).then(must).then(fromDb);
     };
     S.addSoalan = function (tid, teks) {
-      return sb.from('soalan').insert({ tutorial_id: tid, teks: String(teks).trim().slice(0, 1000) }).select('*').single().then(must);
+      return sb.from(T('soalan')).insert(toDb('soalan', { tutorial_id: tid, teks: String(teks).trim().slice(0, 1000) })).select('*').single().then(must).then(fromDb);
     };
     S.updateSoalan = function (id, teks) {
-      return sb.from('soalan').update({ teks: String(teks).trim().slice(0, 1000) }).eq('id', id).select('*').single().then(must);
+      return sb.from(T('soalan')).update(toDb('soalan', { teks: String(teks).trim().slice(0, 1000) })).eq('id', id).select('*').single().then(must).then(fromDb);
     };
     S.answerSoalan = function (id, jawapan) {
-      return sb.from('soalan').update({ jawapan: String(jawapan || '').trim().slice(0, 2000) }).eq('id', id).select('*').single().then(must);
+      return sb.from(T('soalan')).update(toDb('soalan', { jawapan: String(jawapan || '').trim().slice(0, 2000) })).eq('id', id).select('*').single().then(must).then(fromDb);
     };
     S.deleteRow = function (table, id) {
       if (['soalan', 'cadangan', 'laporan'].indexOf(table) < 0) return Promise.reject(StoreError('invalid'));
       return del(table, id);
     };
     S.addCadangan = function (c) {
-      return sb.from('cadangan').insert({ produk_id: c.produk_id || null, tajuk: String(c.tajuk).trim().slice(0, 120), butiran: String(c.butiran || '').trim().slice(0, 1000) })
-        .select('*').single().then(must);
+      return sb.from(T('cadangan')).insert(toDb('cadangan', { produk_id: c.produk_id || null, tajuk: String(c.tajuk).trim().slice(0, 120), butiran: String(c.butiran || '').trim().slice(0, 1000) }))
+        .select('*').single().then(must).then(fromDb);
     };
     S.listCadanganSaya = function () {
       if (!S.me) return Promise.resolve([]);
-      return sb.from('cadangan').select('*').eq('user_id', S.me.id).order('dicipta', { ascending: false }).then(must);
+      return sb.from(T('cadangan')).select('*').eq('user_id', S.me.id).order(dbCol('cadangan', 'dicipta'), { ascending: false }).then(must).then(fromDb);
     };
     S.addLaporan = function (l) {
-      return sb.from('laporan').insert({ tutorial_id: l.tutorial_id, jenis: l.jenis, butiran: String(l.butiran || '').trim().slice(0, 1000) })
-        .select('*').single().then(must);
+      return sb.from(T('laporan')).insert(toDb('laporan', { tutorial_id: l.tutorial_id, jenis: l.jenis, butiran: String(l.butiran || '').trim().slice(0, 1000) }))
+        .select('*').single().then(must).then(fromDb);
     };
     S.setStatus = function (table, id, status) {
       if (['cadangan', 'laporan'].indexOf(table) < 0) return Promise.reject(StoreError('invalid'));
-      return sb.from(table).update({ status: status }).eq('id', id).select('*').single().then(must);
+      return sb.from(T(table)).update({ status: status }).eq('id', id).select('*').single().then(must).then(fromDb);
     };
 
     /* ---------------- role requests ---------------- */
-    var REQ_COLS = 'id,user_id,nama,emel,peranan_semasa,peranan,sebab,status,diproses_pada,dicipta';
+    var REQ_COLS = sel('permohonan_peranan', 'id,user_id,nama,emel,peranan_semasa,peranan,sebab,status,diproses_pada,dicipta');
+    var REQ_T = T('permohonan_peranan');
+    var REQ_ORDER = dbCol('permohonan_peranan', 'dicipta');
     S.listMyRoleRequests = function () {
       if (!S.me) return Promise.resolve([]);
-      return sb.from('permohonan_peranan').select(REQ_COLS).eq('user_id', S.me.id).order('dicipta', { ascending: false }).limit(5).then(must);
+      return sb.from(REQ_T).select(REQ_COLS).eq('user_id', S.me.id).order(REQ_ORDER, { ascending: false }).limit(5).then(must).then(fromDb);
     };
     S.requestRole = function (peranan, sebab) {
-      return sb.from('permohonan_peranan').insert({ peranan: peranan, sebab: String(sebab || '').trim().slice(0, 500) })
-        .select(REQ_COLS).single().then(must);
+      return sb.from(REQ_T).insert(toDb('permohonan_peranan', { peranan: peranan, sebab: String(sebab || '').trim().slice(0, 500) }))
+        .select(REQ_COLS).single().then(must).then(fromDb);
     };
     S.cancelRoleRequest = function (id) {
-      return sb.from('permohonan_peranan').delete().eq('id', id).select('id').then(must).then(function (rows) {
+      return sb.from(REQ_T).delete().eq('id', id).select('id').then(must).then(function (rows) {
         if (!rows || !rows.length) throw StoreError('notfound');
         return true;
       });
     };
     S.listRoleRequests = function () {
-      return sb.from('permohonan_peranan').select(REQ_COLS).order('dicipta', { ascending: false }).limit(200).then(must);
+      return sb.from(REQ_T).select(REQ_COLS).order(REQ_ORDER, { ascending: false }).limit(200).then(must).then(fromDb);
     };
     S.decideRoleRequest = function (id, status) {
       if (status !== 'diluluskan' && status !== 'ditolak') return Promise.reject(StoreError('invalid'));
-      return sb.from('permohonan_peranan').update({ status: status }).eq('id', id).select(REQ_COLS).single().then(must);
+      return sb.from(REQ_T).update({ status: status }).eq('id', id).select(REQ_COLS).single().then(must).then(fromDb);
     };
 
     /* ---------------- admin ---------------- */
     S.listInbox = function () {
       return Promise.all([
-        sb.from('soalan').select('*').order('dicipta', { ascending: false }).limit(300).then(must),
-        sb.from('cadangan').select('*').order('dicipta', { ascending: false }).limit(300).then(must),
-        sb.from('laporan').select('*').order('dicipta', { ascending: false }).limit(300).then(must)
-      ]).then(function (r) { return { soalan: r[0], cadangan: r[1], laporan: r[2] }; });
+        sb.from(T('soalan')).select('*').order('created_at', { ascending: false }).limit(300).then(must),
+        sb.from(T('cadangan')).select('*').order('created_at', { ascending: false }).limit(300).then(must),
+        sb.from(T('laporan')).select('*').order('created_at', { ascending: false }).limit(300).then(must)
+      ]).then(function (r) { return { soalan: fromDb(r[0]), cadangan: fromDb(r[1]), laporan: fromDb(r[2]) }; });
     };
     S.listUsers = function () {
-      return sb.from('profiles').select('id,emel,nama,peranan,bahasa,dicipta').order('dicipta', { ascending: true }).then(must);
+      return sb.from('profiles').select(sel('profiles', 'id,emel,nama,peranan,bahasa,dicipta')).order(dbCol('profiles', 'dicipta'), { ascending: true }).then(must).then(fromDb);
     };
     S.setRole = function (id, peranan) {
-      return sb.from('profiles').update({ peranan: peranan }).eq('id', id).select('id,peranan').single().then(must);
+      return sb.from('profiles').update(toDb('profiles', { peranan: peranan })).eq('id', id).select(sel('profiles', 'id,peranan')).single().then(must).then(fromDb);
     };
     // Deletes an account (your own when id is empty). Your own: you are signed out on this device too.
     S.deleteAccount = function (id) {
