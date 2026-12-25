@@ -6,7 +6,7 @@
   function S() { return app.S; }
 
   var adm = { filter: 'semua', inbox: null, inboxTab: 'soalan', users: null, orphans: null, ftab: 'ms', loadingInbox: false, loadingUsers: false };
-  var VERSION = '1.8.0';
+  var VERSION = '1.9.0';
 
   function langComplete(tu, lang) {
     if (!String(tu['tajuk_' + lang] || '').trim()) return false;
@@ -20,6 +20,82 @@
     }).join('');
   }
   function statusChip(s) { return '<span class="st-chip s-' + esc(s) + '">' + esc(t('status.' + s)) + '</span>'; }
+
+  /* ---------- automatic BM -> EN (engine in translate.js) ---------- */
+  function TR() { return window.GEPTranslate; }
+  function trErr(e) { return t(e && e.code === 'quota' ? 'admin.autoTrQuota' : 'admin.autoTrFailed'); }
+  function trFit(el, s) { return el.maxLength > 0 && s.length > el.maxLength ? s.slice(0, el.maxLength).trim() : s; }
+  // The EN buttons "Translate from BM". names = field name stems, e.g. 'tajuk,ringkasan' for tajuk_ms / tajuk_en.
+  function trBtn(names) {
+    return '<button type="button" class="btn" data-act="tr-fill" data-names="' + esc(names) + '">' + svg('rotate') + esc(t('admin.autoTrBtn')) + '</button>';
+  }
+  // Pairs of BM text and EN field. Without `all`, only EN fields that are still empty.
+  function enJobs(f, names, all) {
+    var jobs = [];
+    names.forEach(function (n) {
+      var a = f[n + '_ms'], b = f[n + '_en'];
+      if (a && b && a.value.trim() && (all || !b.value.trim())) jobs.push({ src: a.value.trim(), dst: b });
+    });
+    return jobs;
+  }
+  function runJobs(jobs) {
+    return TR().many(jobs.map(function (j) { return j.src; })).then(function (res) {
+      res.forEach(function (r, i) { jobs[i].dst.value = trFit(jobs[i].dst, r); });
+      return jobs.length;
+    });
+  }
+  // On save, after the form is valid: fill empty EN fields from BM, then call retry() to save.
+  // Returns true when there is nothing to translate (save now). If translating fails nothing is
+  // saved; the next press of Save skips translating and saves with EN empty.
+  function autoRow(f, names, retry) {
+    var jobs = f.dataset.trSkip ? [] : enJobs(f, names, false);
+    if (!jobs.length) return true;
+    var btns = f.querySelectorAll('[type=submit]'), err = f.querySelector('.err');
+    btns.forEach(function (b) { H.busy(b, true); });
+    if (err) err.textContent = t('admin.autoTrWorking');
+    runJobs(jobs).then(function () {
+      if (err) err.textContent = '';
+      btns.forEach(function (b) { H.busy(b, false); });
+      retry();
+    }, function (e) {
+      f.dataset.trSkip = '1';
+      btns.forEach(function (b) { H.busy(b, false); });
+      if (err) err.textContent = trErr(e) + ' ' + t('admin.autoTrSaveAnyway');
+    });
+    return false;
+  }
+  app.ACT['tr-fill'] = function (el) {
+    var f = el.closest('form'); if (!f) return;
+    var jobs = enJobs(f, String(el.dataset.names || '').split(','), true);
+    if (!jobs.length) { app.toast(t('admin.autoTrNoBm'), 'err'); return; }
+    var hasEn = jobs.some(function (j) { return j.dst.value.trim(); });
+    (hasEn ? app.confirm({ title: t('admin.autoTrOverQ'), body: t('admin.autoTrOverBody'), yes: t('admin.autoTrBtn') }) : Promise.resolve(true)).then(function (ok) {
+      if (!ok) return;
+      H.busy(el, true);
+      runJobs(jobs).then(function () { H.busy(el, false); app.toast(t('admin.autoTrDone')); },
+        function (e) { H.busy(el, false); app.toast(trErr(e), 'err'); });
+    });
+  };
+  // One click on the tutorial page: translate every step whose EN text is still empty.
+  app.ACT['adm-tr-steps'] = function (el) {
+    var tid = el.dataset.tid;
+    var todo = (st.steps[tid] || []).filter(function (l) { return String(l.teks_ms || '').trim() && !String(l.teks_en || '').trim(); });
+    if (!todo.length) return;
+    var n = 0, failed = null;
+    H.busy(el, true);
+    todo.reduce(function (p, l) {
+      return p.then(function () {
+        return TR().text(l.teks_ms).then(function (en) {
+          return S().saveLangkah({ id: l.id, tutorial_id: tid, teks_ms: l.teks_ms, teks_en: en.slice(0, 500).trim() });
+        }).then(function () { n++; });
+      });
+    }, Promise.resolve()).then(null, function (e) { failed = e; }).then(function () {
+      return app.refresh();
+    }).then(function () {
+      if (failed) app.toast(trErr(failed), 'err');
+      else app.toast(I.tn('admin.autoTrSteps', n));
+    });
+  };
 
   function shell(active, body) {
     var tabs = [['kandungan', '#/admin', 'list', 'admin.tabContent']];
@@ -252,7 +328,7 @@
             return '<div class="lpane" data-lp="pr-' + l + '"' + (l !== ltab ? ' hidden' : '') + '>' +
               '<div class="field"><label for="pr-nama-' + l + '">' + esc(t('admin.productName')) + ' (' + (l === 'ms' ? 'BM' : 'EN') + ')' + (l === 'ms' ? ' *' : '') + '</label><input id="pr-nama-' + l + '" name="nama_' + l + '" maxlength="60" value="' + esc(p ? p['nama_' + l] : '') + '"' + (l === 'ms' ? ' required' : '') + '></div>' +
               '<div class="field"><label for="pr-ket-' + l + '">' + esc(t('admin.productDesc')) + ' (' + (l === 'ms' ? 'BM' : 'EN') + ')</label><textarea id="pr-ket-' + l + '" name="keterangan_' + l + '" rows="2" maxlength="200">' + esc(p ? p['keterangan_' + l] : '') + '</textarea></div>' +
-              (l === 'en' ? '<small class="hint">' + esc(t('admin.enOptional')) + '</small>' : '') + '</div>';
+              (l === 'en' ? '<div class="btn-row">' + trBtn('nama,keterangan') + '</div><small class="hint">' + esc(t('admin.enOptional')) + '</small>' : '') + '</div>';
           }).join('') +
           '<fieldset class="field"><legend>' + esc(t('admin.colour')) + '</legend><div class="swatches">' + U.SWATCHES.map(function (c) {
             return '<label class="sw" style="background:' + c + '"><input type="radio" name="warna" value="' + c + '"' + (c.toUpperCase() === String(color).toUpperCase() ? ' checked' : '') + '><span class="vh">' + c + '</span></label>';
@@ -274,7 +350,8 @@
     box.querySelectorAll('[data-lp^="' + prefix + '-"]').forEach(function (p) { p.hidden = p.dataset.lp !== prefix + '-' + l; });
     if (prefix === 'ed') adm.ftab = l;
   };
-  app.FORM['adm-prod'] = function (f) {
+  app.FORM['adm-prod'] = function (f) { saveProd(f); };
+  function saveProd(f) {
     var err = f.querySelector('.err');
     var kod = f.kod.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     var w = f.querySelector('input[name=warna]:checked');
@@ -282,6 +359,7 @@
     if (!/^[A-Z0-9]{1,6}$/.test(kod)) { err.textContent = t('admin.codeHint'); f.kod.focus(); return; }
     if (!f.nama_ms.value.trim()) { err.textContent = t('admin.needNameMs'); showPane(f, 'pr', 'ms'); f.nama_ms.focus(); return; }
     if (!/^#[0-9A-Fa-f]{6}$/.test(warna)) { err.textContent = t('admin.badColour'); f.hex.focus(); return; }
+    if (!autoRow(f, ['nama', 'keterangan'], function () { saveProd(f); })) return;
     var row = { kod: kod, nama_ms: f.nama_ms.value.trim(), nama_en: f.nama_en.value.trim(), keterangan_ms: f.keterangan_ms.value.trim(), keterangan_en: f.keterangan_en.value.trim(), warna: warna.toUpperCase() };
     if (f.dataset.id) row.id = f.dataset.id; else row.susunan = st.cat.produk.length + 1;
     var btn = f.querySelector('[type=submit]');
@@ -330,7 +408,7 @@
           '<div class="field"><label for="ed-ring-' + l + '">' + esc(t('admin.summary')) + ' (' + L + ')</label><textarea id="ed-ring-' + l + '" name="ringkasan_' + l + '" rows="3" maxlength="400">' + esc(tu ? tu['ringkasan_' + l] : '') + '</textarea></div>' +
           '<div class="field"><label for="ed-vid-' + l + '">' + esc(t('admin.videoLink')) + ' (' + L + ')</label><input id="ed-vid-' + l + '" name="video_url_' + l + '" type="url" inputmode="url" placeholder="https://youtu.be/..." value="' + esc(tu ? tu['video_url_' + l] : '') + '">' +
           '<small class="hint" id="ed-vid-' + l + '-hint">' + esc(l === 'ms' ? t('admin.videoHint') : t('admin.videoHintEn')) + '</small></div>' +
-          (l === 'en' ? '<small class="hint">' + esc(t('admin.enOptional')) + '</small>' : '') + '</div>';
+          (l === 'en' ? '<div class="btn-row">' + trBtn('tajuk,ringkasan') + '</div><small class="hint">' + esc(t('admin.enOptional')) + '</small>' : '') + '</div>';
       }).join('') +
       '<p class="err" role="alert"></p>' +
       (H.role() === 'editor' ? '<p class="note-box">' + svg('info') + esc(t('admin.editorSaveNote')) + '</p>' : '') +
@@ -341,8 +419,10 @@
       '</div></form>';
 
     if (tu) {
-      h += '<section class="box"><div class="box-head"><h2>' + svg('steps', 'h-ic') + esc(t('admin.steps')) + '</h2>' +
-        '<a class="mini" href="#/t/' + esc(tu.id) + '">' + svg('eye') + esc(t('admin.preview')) + '</a></div>';
+      var noEn = steps.filter(function (l) { return String(l.teks_ms || '').trim() && !String(l.teks_en || '').trim(); }).length;
+      h += '<section class="box"><div class="box-head"><h2>' + svg('steps', 'h-ic') + esc(t('admin.steps')) + '</h2><span class="btn-row">' +
+        (noEn ? '<button type="button" class="mini" data-act="adm-tr-steps" data-tid="' + esc(tu.id) + '">' + svg('rotate') + esc(I.tn('admin.autoTrStepsBtn', noEn)) + '</button>' : '') +
+        '<a class="mini" href="#/t/' + esc(tu.id) + '">' + svg('eye') + esc(t('admin.preview')) + '</a></span></div>';
       if (!steps.length) h += '<p class="muted">' + esc(t('admin.noSteps')) + '</p>';
       else {
         h += '<ol class="adm-steps" data-sortable="langkah">' + steps.map(function (l, i) {
@@ -374,7 +454,8 @@
     if (b) submitIntent = b.dataset.intent;
   }, true);
 
-  app.FORM['adm-tut'] = function (f) {
+  app.FORM['adm-tut'] = function (f) { saveTut(f); };
+  function saveTut(f) {
     var err = f.querySelector('.err');
     var intent = submitIntent; submitIntent = 'save';
     var row = { produk_id: f.produk_id.value, audiens: f.audiens.value === 'staf' ? 'staf' : 'semua' };
@@ -388,6 +469,7 @@
     if (!row.tajuk_ms) { err.textContent = t('admin.needTitleMs'); showPane(f, 'ed', 'ms'); f.tajuk_ms.focus(); return; }
     if (row.badVideo) { err.textContent = t('video.invalid'); showPane(f, 'ed', row.badVideo); f['video_url_' + row.badVideo].focus(); return; }
     delete row.badVideo;
+    if (!autoRow(f, ['tajuk', 'ringkasan'], function () { submitIntent = intent; saveTut(f); })) return;
     var id = f.dataset.id;
     if (id) row.id = id;
     else row.susunan = (st.tutsOf[row.produk_id] || []).length + 1;
@@ -465,7 +547,7 @@
         h += langTabs('st', s.ltab) + ['ms', 'en'].map(function (l) {
           return '<div class="lpane" data-lp="st-' + l + '"' + (l !== s.ltab ? ' hidden' : '') + '><div class="field"><label for="st-teks-' + l + '">' + esc(t('admin.stepText')) + ' (' + (l === 'ms' ? 'BM' : 'EN') + ')' + (l === 'ms' ? ' *' : '') + '</label>' +
             '<textarea id="st-teks-' + l + '" name="teks_' + l + '" rows="3" maxlength="500" placeholder="' + esc(t('admin.stepTextPh')) + '">' + esc(s['teks_' + l]) + '</textarea></div>' +
-            (l === 'en' ? '<small class="hint">' + esc(t('admin.enOptional')) + '</small>' : '') + '</div>';
+            (l === 'en' ? '<div class="btn-row">' + trBtn('teks') + '</div><small class="hint">' + esc(t('admin.enOptional')) + '</small>' : '') + '</div>';
         }).join('') +
           '<p class="err" role="alert">' + esc(s.err) + '</p><div class="btn-row"><button type="button" class="btn" data-act="close">' + esc(t('form.cancel')) + '</button>' +
           '<button type="submit" class="btn primary"' + (s.busy ? ' disabled' : '') + '>' + esc(t('form.save')) + '</button></div></form>';
@@ -548,6 +630,23 @@
     var s = L.step.state, orig = L.step.orig, tid = L.step.tid;
     s.teks_ms = f.teks_ms.value; s.teks_en = f.teks_en.value;
     if (!s.teks_ms.trim()) { s.err = t('admin.needStepMs'); s.ltab = 'ms'; L.paint(); var ta = L.el.querySelector('#st-teks-ms'); if (ta) ta.focus(); return; }
+    if (!s.teks_en.trim() && !s.trSkip) {
+      s.busy = t('admin.autoTrWorking'); s.err = ''; L.paint();
+      TR().text(s.teks_ms).then(function (en) {
+        s.teks_en = en.slice(0, 500).trim(); s.busy = '';
+        // The sheet may have been redrawn while translating: put the text in the current EN box too.
+        var box = L.el.querySelector('#st-teks-en'); if (box) box.value = s.teks_en;
+        if (f.teks_en) f.teks_en.value = s.teks_en;
+        saveStep(L, f);
+      }, function (e) {
+        s.trSkip = true; s.busy = ''; s.err = trErr(e) + ' ' + t('admin.autoTrSaveAnyway'); L.paint();
+      });
+      return;
+    }
+    saveStep(L, f);
+  };
+  function saveStep(L, f) {
+    var s = L.step.state, orig = L.step.orig, tid = L.step.tid;
     var oldPath = orig ? orig.gambar_path : '';
     var uploaded = '';
     s.busy = s.img ? t('admin.uploading') : t('admin.saving'); s.err = ''; L.paint();
@@ -846,16 +945,18 @@
             return '<div class="lpane" data-lp="fq-' + l + '"' + (l !== 'ms' ? ' hidden' : '') + '>' +
               '<div class="field"><label for="fq-q-' + l + '">' + esc(t('faqadm.q')) + ' (' + L + ')' + req + '</label><input id="fq-q-' + l + '" name="soalan_' + l + '" maxlength="200" value="' + esc(q ? q['soalan_' + l] : '') + '"></div>' +
               '<div class="field"><label for="fq-a-' + l + '">' + esc(t('faqadm.a')) + ' (' + L + ')' + req + '</label><textarea id="fq-a-' + l + '" name="jawapan_' + l + '" rows="4" maxlength="1500">' + esc(q ? q['jawapan_' + l] : '') + '</textarea></div>' +
-              (l === 'en' ? '<small class="hint">' + esc(t('admin.enOptional')) + '</small>' : '') + '</div>';
+              (l === 'en' ? '<div class="btn-row">' + trBtn('soalan,jawapan') + '</div><small class="hint">' + esc(t('admin.enOptional')) + '</small>' : '') + '</div>';
           }).join('') +
           '<p class="err" role="alert"></p><div class="btn-row"><button type="button" class="btn" data-act="close">' + esc(t('form.cancel')) + '</button><button type="submit" class="btn primary">' + esc(t('form.save')) + '</button></div></form>';
       }
     });
   };
-  app.FORM['adm-faq'] = function (f) {
+  app.FORM['adm-faq'] = function (f) { saveFaq(f); };
+  function saveFaq(f) {
     var err = f.querySelector('.err');
     var row = { soalan_ms: f.soalan_ms.value.trim(), soalan_en: f.soalan_en.value.trim(), jawapan_ms: f.jawapan_ms.value.trim(), jawapan_en: f.jawapan_en.value.trim() };
     if (!row.soalan_ms || !row.jawapan_ms) { err.textContent = t('faqadm.needMs'); showPane(f, 'fq', 'ms'); (row.soalan_ms ? f.jawapan_ms : f.soalan_ms).focus(); return; }
+    if (!autoRow(f, ['soalan', 'jawapan'], function () { saveFaq(f); })) return;
     if (f.dataset.id) row.id = f.dataset.id; else row.susunan = (st.faq || []).length + 1;
     var btn = f.querySelector('[type=submit]');
     H.busy(btn, true);

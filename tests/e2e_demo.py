@@ -29,9 +29,28 @@ def make_image(path, w=600, h=1000):
     im.save(path)
 
 
+# Fake MyMemory translation service: "ok" answers "[EN] <text>", "fail" answers 500, "quota" sends the daily-limit warning.
+TR = {"mode": "ok", "calls": 0}
+
+
+def fake_translate(route):
+    from urllib.parse import urlparse, parse_qs
+    TR["calls"] += 1
+    q = parse_qs(urlparse(route.request.url).query).get("q", [""])[0]
+    if TR["mode"] == "fail":
+        route.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"},
+                      body=json.dumps({"responseStatus": 500, "responseData": {"translatedText": ""}}))
+    elif TR["mode"] == "quota":
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({"responseStatus": 429, "responseData": {"translatedText": "MYMEMORY WARNING: YOU USED ALL AVAILABLE FREE TRANSLATIONS FOR TODAY."}}))
+    else:
+        route.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"},
+                      body=json.dumps({"responseStatus": 200, "responseData": {"translatedText": "[EN] " + q}}))
+
+
 def new_page(browser, width=390, height=844, locale="ms-MY", welcome_seen=True, lang="ms", sw=False):
     ctx = browser.new_context(viewport={"width": width, "height": height}, locale=locale,
                               service_workers="allow" if sw else "block")
+    ctx.route("https://api.mymemory.translated.net/**", fake_translate)
     # Always demo mode, even when web/config.js holds the live keys.
     ctx.route("**/config.js", lambda route: route.fulfill(
         status=200, content_type="application/javascript",
@@ -486,6 +505,8 @@ def run(browser):
     page.click("[data-form=adm-step] [type=submit]")
     toast(page); wait_toast_gone(page)
     page.wait_for_function("document.querySelectorAll('.adm-steps li').length === 2")
+    auto = page.evaluate("t => GEPApp.st.steps[t].find(l => l.teks_ms === 'Pilih tarikh dan hantar.').teks_en", tid)
+    check("Auto EN: langkah tanpa EN diterjemah bila disimpan", auto == "[EN] Pilih tarikh dan hantar.", repr(auto) + " calls=" + str(TR["calls"]))
     page.click(".adm-steps li >> nth=1 >> [data-act=adm-step-move][data-dir='-1']")
     toast(page); wait_toast_gone(page)
     check("Susun langkah", page.evaluate("t => GEPApp.st.steps[t][0].teks_ms", tid) == "Pilih tarikh dan hantar.")
@@ -494,7 +515,7 @@ def run(browser):
     page.click("[data-act=mk-noimg]")
     check("Gambar boleh dibuang dari langkah", page.locator(".sheet .drop").count() == 1)
     page.click(".sheet [data-act=close]")
-    check("Statistik terjemahan EN belum lengkap", "EN ✗" in page.inner_text(".muted >> nth=0"))
+    check("Statistik terjemahan EN lengkap selepas terjemahan automatik", "EN ✓" in page.inner_text(".muted >> nth=0"), page.inner_text(".muted >> nth=0"))
     # drag to reorder
     page.locator(".adm-steps").scroll_into_view_if_needed()
     page.evaluate("window.scrollBy(0, 120)")
@@ -519,6 +540,54 @@ def run(browser):
     page.click("[data-act=confirm-yes]")
     toast(page); wait_toast_gone(page)
     check("Langkah dipadam", page.locator(".adm-steps li").count() == 1)
+    # --- automatic BM -> EN (fake translation service) ---
+    tu_now = page.evaluate("t => GEPApp.st.tut[t]", tid)
+    check("Auto EN: ringkasan tutorial diterjemah, tajuk EN sedia ada dikekalkan",
+          tu_now["ringkasan_en"] == "[EN] Cara mohon cuti dalam app." and tu_now["tajuk_en"] == "Apply for leave", tu_now)
+    TR["mode"] = "fail"
+    page.click("[data-act=adm-step-edit].add-btn")
+    page.fill("#st-teks-ms", "Tekan Hantar.")
+    page.click("[data-form=adm-step] [type=submit]")
+    check("Auto EN gagal: mesej dipapar dan langkah belum disimpan",
+          wait_until(page, "m => (document.querySelector('[data-form=adm-step] .err') || {}).textContent.includes(m)", MS["admin.autoTrFailed"])
+          and page.evaluate("t => GEPApp.st.steps[t].length", tid) == 1)
+    page.click("[data-form=adm-step] [type=submit]")
+    toast(page); wait_toast_gone(page)
+    check("Auto EN gagal: Simpan kali kedua menyimpan tanpa English",
+          wait_until(page, "t => GEPApp.st.steps[t].length === 2", tid) and page.evaluate("t => GEPApp.st.steps[t][1].teks_en", tid) == "")
+    TR["mode"] = "quota"
+    page.click("[data-act=adm-step-edit].add-btn")
+    page.fill("#st-teks-ms", "Semak status permohonan.")
+    page.click("[data-form=adm-step] [type=submit]")
+    check("Auto EN: had harian habis dipaparkan",
+          wait_until(page, "m => (document.querySelector('[data-form=adm-step] .err') || {}).textContent.includes(m)", MS["admin.autoTrQuota"]))
+    page.click("[data-form=adm-step] [type=submit]")
+    toast(page); wait_toast_gone(page)
+    page.wait_for_function("t => GEPApp.st.steps[t].length === 3", arg=tid)
+    TR["mode"] = "ok"
+    label = MS["admin.autoTrStepsBtn"].replace("{n}", "2")
+    check("Butang terjemah semua langkah menunjukkan bilangan", page.inner_text("[data-act=adm-tr-steps]").strip() == label, page.inner_text("[data-act=adm-tr-steps]"))
+    page.click("[data-act=adm-tr-steps]")
+    msg = toast(page); wait_toast_gone(page)
+    texts = page.evaluate("t => GEPApp.st.steps[t].map(l => [l.teks_ms, l.teks_en])", tid)
+    check("Terjemah semua langkah: setiap langkah ada English", all(en == "[EN] " + ms or en == "Open the Leave menu." for ms, en in texts), texts)
+    check("Terjemah semua langkah: mesej dan butang hilang", msg == MS["admin.autoTrSteps"].replace("{n}", "2") and page.locator("[data-act=adm-tr-steps]").count() == 0, msg)
+    page.click("[data-form=adm-tut] [data-act=ltab][data-l=en]")
+    page.fill("#ed-tajuk-en", "")
+    page.fill("#ed-ring-en", "")
+    page.click("[data-form=adm-tut] [data-act=tr-fill]")
+    msg = toast(page); wait_toast_gone(page)
+    check("Butang Terjemah dari BM mengisi tajuk dan ringkasan EN",
+          page.input_value("#ed-tajuk-en") == "[EN] Daftar cuti" and page.input_value("#ed-ring-en") == "[EN] Cara mohon cuti dalam app." and msg == MS["admin.autoTrDone"])
+    page.fill("#ed-tajuk-en", "Apply for leave")
+    page.click("[data-form=adm-tut] [data-act=tr-fill]")
+    page.click("[data-act=confirm-no]")
+    check("Terjemah dari BM bertanya sebelum ganti teks EN sedia ada", page.input_value("#ed-tajuk-en") == "Apply for leave")
+    calls = TR["calls"]
+    page.click("[data-form=adm-tut] [data-act=ltab][data-l=ms]")
+    page.fill("#ed-tajuk-ms", "")
+    page.click("[data-form=adm-tut] [data-intent=save]")
+    check("Tiada terjemahan bila borang belum sah", page.inner_text("[data-form=adm-tut] .err") == MS["admin.needTitleMs"] and TR["calls"] == calls)
     page.click("[data-act=adm-tut-del]")
     page.click("[data-act=confirm-no]")
     check("Batal padam tutorial", page.evaluate("t => !!GEPApp.st.tut[t]", tid))

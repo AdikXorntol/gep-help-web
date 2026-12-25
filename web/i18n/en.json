@@ -255,7 +255,7 @@
   "admin.customColour": "Custom colour code",
   "admin.badColour": "The colour code must look like #RRGGBB.",
   "admin.needNameMs": "The product name in BM is required.",
-  "admin.enOptional": "Leave empty if not translated yet. English users will see the BM version.",
+  "admin.enOptional": "Leave empty and it will be translated from BM automatically when you save. You can edit it afterwards.",
   "admin.addTutorial": "Add tutorial",
   "admin.newTutorial": "New tutorial",
   "admin.editTutorial": "Edit tutorial",
@@ -433,5 +433,18 @@
   "err.admin-account": "Change this admin to Intern first, then delete the account.",
   "fun.kaw": "Kaw!",
   "fun.secret": "🦅 You found the eagle's secret!",
-  "fun.cheer": "Nice one!"
+  "fun.cheer": "Nice one!",
+  "admin.autoTrBtn": "Translate from BM",
+  "admin.autoTrWorking": "Translating to English…",
+  "admin.autoTrDone": "English filled in from BM. Check it before saving.",
+  "admin.autoTrNoBm": "Fill in the BM text first.",
+  "admin.autoTrOverQ": "Replace the existing English text?",
+  "admin.autoTrOverBody": "The English text will be replaced with a new translation of the BM text.",
+  "admin.autoTrFailed": "Automatic translation failed (no internet, or the translation service could not be reached).",
+  "admin.autoTrQuota": "Today's free translation limit has been used up. Try again tomorrow.",
+  "admin.autoTrSaveAnyway": "Press Save again to save without English.",
+  "admin.autoTrSteps": "{n} steps translated to English.",
+  "admin.autoTrSteps.one": "1 step translated to English.",
+  "admin.autoTrStepsBtn": "Translate {n} steps to EN",
+  "admin.autoTrStepsBtn.one": "Translate 1 step to EN"
 }
