@@ -1,10 +1,10 @@
 /* GEP Guide service worker: keeps the app shell and recently viewed pictures available offline.
    Same-origin files: network first (always fresh when online), cache as fallback.
    Pictures from Supabase Storage and the supabase-js library: cache first. */
-var VERSION = 'gep-help-v1.9.1';
+var VERSION = 'gep-help-v1.9.2';
 var SHELL = [
   './', 'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css',
-  'js/util.js', 'js/i18n.js', 'js/store-demo.js', 'js/store-supabase.js', 'js/app.js', 'js/admin.js',
+  'js/util.js', 'js/i18n.js', 'js/store-demo.js', 'js/store-supabase.js', 'js/app.js', 'js/admin.js', 'js/translate.js',
   'i18n/ms.json', 'i18n/en.json',
   'fonts/heros-regular.woff', 'fonts/heros-bold.woff', 'fonts/heroscn-bold.woff',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/brand-128.png', 'icons/logo-full.png', 'img/eagle.png',
