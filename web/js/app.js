@@ -878,6 +878,21 @@
     document.body.appendChild(box);
     setTimeout(function () { box.remove(); }, 750);
   }
+  // Password box with a show/hide button, so people can check what they typed.
+  function pwInput(id, name, autocomplete) {
+    return '<div class="pw-wrap"><input id="' + id + '" name="' + name + '" type="password" minlength="6" autocomplete="' + autocomplete + '" required>' +
+      '<button type="button" class="pw-eye" data-act="pw-toggle" aria-controls="' + id + '" aria-pressed="false" aria-label="' + esc(t('auth.showPassword')) + '">' +
+      svg('eye') + '</button></div>';
+  }
+  app.ACT['pw-toggle'] = function (el) {
+    var input = document.getElementById(el.getAttribute('aria-controls'));
+    if (!input) return;
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    el.setAttribute('aria-pressed', show ? 'true' : 'false');
+    el.setAttribute('aria-label', t(show ? 'auth.hidePassword' : 'auth.showPassword'));
+    el.innerHTML = svg(show ? 'eyeOff' : 'eye');
+  };
   var ROLE_RANK = { tetamu: -1, staf: 1, admin: 3 };
   function higherRoles() { return ['admin'].filter(function (r) { return ROLE_RANK[r] > ROLE_RANK[role()]; }); }
   function roleBox(rows) {
@@ -1156,7 +1171,7 @@
         h += '<form data-form="auth" data-mode="' + mode + '" novalidate>';
         if (mode === 'up') h += '<div class="field"><label for="au-nama">' + esc(t('account.name')) + '</label><input id="au-nama" name="nama" maxlength="80" autocomplete="name"></div>';
         h += '<div class="field"><label for="au-emel">' + esc(t('auth.email')) + '</label><input id="au-emel" name="emel" type="email" autocomplete="email" inputmode="email" required></div>';
-        if (mode !== 'reset') h += '<div class="field"><label for="au-pw">' + esc(t('auth.password')) + '</label><input id="au-pw" name="pw" type="password" minlength="6" autocomplete="' + (mode === 'up' ? 'new-password' : 'current-password') + '" required>' +
+        if (mode !== 'reset') h += '<div class="field"><label for="au-pw">' + esc(t('auth.password')) + '</label>' + pwInput('au-pw', 'pw', mode === 'up' ? 'new-password' : 'current-password') +
           (mode === 'up' ? '<small class="hint">' + esc(t('auth.passwordHint')) + '</small>' : '') + '</div>';
         h += '<p class="err" role="alert">' + esc(msg) + '</p>';
         h += '<div class="btn-row"><button type="submit" class="btn primary">' + esc(mode === 'up' ? t('auth.signUp') : mode === 'reset' ? t('auth.sendReset') : t('auth.signIn')) + '</button></div></form>';
@@ -1203,8 +1218,8 @@
       title: t('auth.newPasswordTitle'), dismiss: !fromEmail,
       body: function () {
         return (fromEmail ? '<p class="sheet-sub">' + esc(t('auth.newPasswordBody')) + '</p>' : '') +
-          '<form data-form="newpw" novalidate><div class="field"><label for="np1">' + esc(t('auth.newPassword')) + '</label><input id="np1" name="p1" type="password" minlength="6" autocomplete="new-password" required><small class="hint">' + esc(t('auth.passwordHint')) + '</small></div>' +
-          '<div class="field"><label for="np2">' + esc(t('auth.repeatPassword')) + '</label><input id="np2" name="p2" type="password" minlength="6" autocomplete="new-password" required></div>' +
+          '<form data-form="newpw" novalidate><div class="field"><label for="np1">' + esc(t('auth.newPassword')) + '</label>' + pwInput('np1', 'p1', 'new-password') + '<small class="hint">' + esc(t('auth.passwordHint')) + '</small></div>' +
+          '<div class="field"><label for="np2">' + esc(t('auth.repeatPassword')) + '</label>' + pwInput('np2', 'p2', 'new-password') + '</div>' +
           '<p class="err" role="alert"></p><div class="btn-row"><button type="submit" class="btn primary">' + esc(t('form.save')) + '</button></div></form>';
       }
     });

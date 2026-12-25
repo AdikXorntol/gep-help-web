@@ -885,6 +885,14 @@ def run(browser):
     page.fill("#au-pw", "123")
     page.click("[data-form=auth] [type=submit]")
     check("Daftar: kata laluan pendek", page.inner_text("[data-form=auth] .err") == MS["err.auth-weak"])
+    eye = "[data-form=auth] [data-act=pw-toggle]"
+    check("Butang tunjuk kata laluan ada, bernama dan sembunyi secara asal",
+          page.get_attribute("#au-pw", "type") == "password" and page.get_attribute(eye, "aria-label") == MS["auth.showPassword"] and page.get_attribute(eye, "aria-pressed") == "false")
+    page.click(eye)
+    check("Tekan mata: kata laluan dipaparkan",
+          page.get_attribute("#au-pw", "type") == "text" and page.input_value("#au-pw") == "123" and page.get_attribute(eye, "aria-label") == MS["auth.hidePassword"] and page.get_attribute(eye, "aria-pressed") == "true")
+    page.click(eye)
+    check("Tekan lagi: kata laluan disembunyikan semula", page.get_attribute("#au-pw", "type") == "password" and page.get_attribute(eye, "aria-label") == MS["auth.showPassword"])
     page.click(".sheet [data-act=lang][data-lang=en]")
     check("Skrin log masuk boleh tukar bahasa, input kekal", page.input_value("#au-emel") == "baru@contoh.com" and EN["auth.signUp"] in page.inner_text(".sheet-title"))
     page.click(".sheet [data-act=lang][data-lang=ms]")

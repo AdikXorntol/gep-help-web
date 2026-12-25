@@ -446,5 +446,7 @@
   "admin.autoTrSteps": "{n} langkah diterjemah ke English.",
   "admin.autoTrSteps.one": "1 langkah diterjemah ke English.",
   "admin.autoTrStepsBtn": "Terjemah {n} langkah ke EN",
-  "admin.autoTrStepsBtn.one": "Terjemah 1 langkah ke EN"
+  "admin.autoTrStepsBtn.one": "Terjemah 1 langkah ke EN",
+  "auth.showPassword": "Tunjuk kata laluan",
+  "auth.hidePassword": "Sembunyi kata laluan"
 }

@@ -446,5 +446,7 @@
   "admin.autoTrSteps": "{n} steps translated to English.",
   "admin.autoTrSteps.one": "1 step translated to English.",
   "admin.autoTrStepsBtn": "Translate {n} steps to EN",
-  "admin.autoTrStepsBtn.one": "Translate 1 step to EN"
+  "admin.autoTrStepsBtn.one": "Translate 1 step to EN",
+  "auth.showPassword": "Show password",
+  "auth.hidePassword": "Hide password"
 }
