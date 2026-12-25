@@ -264,6 +264,8 @@ def run(browser):
     a.wait_for_selector("select[data-role-for='%s']" % sid)
     opts = a.eval_on_selector("select[data-role-for='%s']" % sid, "s => [...s.options].map(o => o.value).join(',')")
     check("Pilihan peranan: Intern dan Admin sahaja", opts == "staf,admin", opts)
+    # A step saved without English (for example when the translation service was down) must still show the BM text.
+    psql("update public.steps set text_en = '' where tutorial_id = '%s' and text_ms = 'Tunggu tanda berjaya.'" % tid)
     s.reload(wait_until="networkidle")
     ready(s)
     go(s, "#/t/" + ops_t)
