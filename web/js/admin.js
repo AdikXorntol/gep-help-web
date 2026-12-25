@@ -6,7 +6,7 @@
   function S() { return app.S; }
 
   var adm = { filter: 'semua', inbox: null, inboxTab: 'soalan', users: null, orphans: null, ftab: 'ms', loadingInbox: false, loadingUsers: false };
-  var VERSION = '1.9.3';
+  var VERSION = '1.9.4';
 
   function langComplete(tu, lang) {
     if (!String(tu['tajuk_' + lang] || '').trim()) return false;
@@ -430,7 +430,7 @@
           return '<li data-id="' + esc(l.id) + '"><button type="button" class="grip" aria-label="' + esc(t('admin.drag')) + '">' + svg('grip') + '</button>' +
             '<span class="step-num" aria-hidden="true">' + (i + 1) + '</span>' +
             (l.gambar_path ? '<span class="st-thumb"><span class="shot-in"><img src="' + esc(S().imageUrl(l.gambar_path)) + '" alt=""' + U.dims(l) + ' loading="lazy">' + U.markersHtml(l.penanda) + '</span></span>' : '<span class="st-thumb none">' + svg('image') + '</span>') +
-            '<span class="grow"><span class="st-text">' + esc(l.teks_ms) + '</span><span class="chips"><span class="tr ' + (en ? 'ok' : 'no') + '">EN ' + (en ? '✓' : '✗') + '</span>' +
+            '<span class="grow"><span class="st-text">' + esc(I.text(l, 'teks')) + '</span><span class="chips"><span class="tr ' + (en ? 'ok' : 'no') + '">EN ' + (en ? '✓' : '✗') + '</span>' +
             (l.penanda.length ? '<span>' + esc(I.tn('admin.markerCount', l.penanda.length)) + '</span>' : '') + '</span></span>' +
             '<span class="tools">' +
             '<button type="button" class="mini icon" data-act="adm-step-move" data-tid="' + esc(tu.id) + '" data-id="' + esc(l.id) + '" data-dir="-1" aria-label="' + esc(t('admin.moveUp')) + '"' + (i === 0 ? ' disabled' : '') + '>' + svg('up') + '</button>' +
