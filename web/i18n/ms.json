@@ -255,7 +255,7 @@
   "admin.customColour": "Kod warna sendiri",
   "admin.badColour": "Kod warna mesti dalam bentuk #RRGGBB.",
   "admin.needNameMs": "Nama produk dalam BM wajib diisi.",
-  "admin.enOptional": "Kosongkan dan sistem akan terjemah daripada BM secara automatik bila disimpan. Boleh diedit selepas itu.",
+  "admin.enOptional": "Kosongkan jika belum diterjemah. Pengguna English akan nampak versi BM.",
   "admin.addTutorial": "Tambah tutorial",
   "admin.newTutorial": "Tutorial baharu",
   "admin.editTutorial": "Edit tutorial",
@@ -433,18 +433,5 @@
   "err.admin-account": "Tukar peranan admin ini kepada Intern dahulu sebelum memadam akaunnya.",
   "fun.kaw": "Kaw!",
   "fun.secret": "🦅 Anda jumpa rahsia helang!",
-  "fun.cheer": "Syabas!",
-  "admin.autoTrBtn": "Terjemah dari BM",
-  "admin.autoTrWorking": "Menterjemah ke English…",
-  "admin.autoTrDone": "Teks English diisi daripada BM. Semak sebelum simpan.",
-  "admin.autoTrNoBm": "Isi teks BM dahulu.",
-  "admin.autoTrOverQ": "Ganti teks English sedia ada?",
-  "admin.autoTrOverBody": "Teks English yang ada akan diganti dengan terjemahan baharu daripada BM.",
-  "admin.autoTrFailed": "Terjemahan automatik gagal (tiada internet atau perkhidmatan terjemah tidak dapat dihubungi).",
-  "admin.autoTrQuota": "Had terjemahan percuma untuk hari ini sudah habis. Cuba lagi esok.",
-  "admin.autoTrSaveAnyway": "Tekan Simpan sekali lagi untuk simpan tanpa English.",
-  "admin.autoTrSteps": "{n} langkah diterjemah ke English.",
-  "admin.autoTrSteps.one": "1 langkah diterjemah ke English.",
-  "admin.autoTrStepsBtn": "Terjemah {n} langkah ke EN",
-  "admin.autoTrStepsBtn.one": "Terjemah 1 langkah ke EN"
+  "fun.cheer": "Syabas!"
 }

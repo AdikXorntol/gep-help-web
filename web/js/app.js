@@ -166,7 +166,7 @@
     if (r.name === 'admin' && !app.routes.admin) {
       document.body.className = 'r-admin' + (layers.length ? ' lock' : '');
       $root.innerHTML = topbar('#/', '') + '<main class="page">' + loadingBox() + '</main>';
-      Promise.all([loadScript('js/translate.js'), loadScript('js/admin.js')]).then(render, function (e) { st.loadError = e; $root.innerHTML = topbar('#/', '') + '<main class="page">' + errorBox(e) + '</main>'; });
+      loadScript('js/admin.js').then(render, function (e) { st.loadError = e; $root.innerHTML = topbar('#/', '') + '<main class="page">' + errorBox(e) + '</main>'; });
       return;
     }
     var view = VIEWS[r.name] || app.routes[r.name] || VIEWS.notfound;

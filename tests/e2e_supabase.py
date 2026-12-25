@@ -63,20 +63,11 @@ def make_image(path):
     im.save(path)
 
 
-def fake_translate(route):
-    """Stand-in for the free MyMemory translation API: answers "[EN] <text>"."""
-    from urllib.parse import urlparse, parse_qs
-    q = parse_qs(urlparse(route.request.url).query).get("q", [""])[0]
-    route.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"},
-                  body=json.dumps({"responseStatus": 200, "responseData": {"translatedText": "[EN] " + q}}))
-
-
 def context(browser, locale="ms-MY", lang="ms", sw=False, offline_ok=False):
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale=locale, service_workers="allow" if sw else "block")
     ctx.tracing.start(screenshots=True, snapshots=True)
     CONTEXTS.append(ctx)
     ctx.route("**/config.js", lambda route: route.fulfill(status=200, content_type="application/javascript", body=CONFIG))
-    ctx.route("https://api.mymemory.translated.net/**", fake_translate)
     script = "try{if(!localStorage.getItem('gep_welcome_seen'))localStorage.setItem('gep_welcome_seen','1')}catch(e){}"
     if lang:
         script += "try{if(!localStorage.getItem('gep_lang'))localStorage.setItem('gep_lang',JSON.stringify('%s'))}catch(e){}" % lang
@@ -227,9 +218,6 @@ def run(browser):
     a.click("[data-form=adm-step] [type=submit]")
     toast(a)
     a.wait_for_function("document.querySelectorAll('.adm-steps li').length === 2")
-    check("Auto EN disimpan dalam pangkalan data (langkah dan ringkasan)",
-          psql("select text_en from public.steps where tutorial_id = '%s' and text_ms = 'Tunggu tanda berjaya.'" % tid) == "[EN] Tunggu tanda berjaya."
-          and psql("select summary_en || '|' || title_en from public.tutorials where id = '%s'" % tid) == "[EN] Hantar laporan pendek dari tapak.|Send a quick report")
     a.click(".adm-steps li >> nth=1 >> [data-act=adm-step-move][data-dir='-1']")
     toast(a)
     check("Susunan langkah disimpan", psql("select string_agg(text_ms, '|' order by sort_order) from public.steps where tutorial_id = '%s'" % tid) == "Tunggu tanda berjaya.|Tekan butang Hantar.")
