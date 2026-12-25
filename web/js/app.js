@@ -881,6 +881,8 @@
   var ROLE_RANK = { tetamu: -1, staf: 1, admin: 3 };
   function higherRoles() { return ['admin'].filter(function (r) { return ROLE_RANK[r] > ROLE_RANK[role()]; }); }
   function roleBox(rows) {
+    // The account page can redraw while signing out or deleting the account: nothing to show then.
+    if (!me()) return '';
     var pending = rows.filter(function (r) { return r.status === 'baru'; })[0];
     var last = rows.filter(function (r) { return r.status !== 'baru'; })[0];
     var h = '<p>' + esc(t('reqrole.now', { role: t('role.' + role()) })) + ' ' + esc(t('reqrole.can.' + role())) + '</p>';
