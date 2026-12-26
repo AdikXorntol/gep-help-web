@@ -277,22 +277,17 @@
     return '<button type="button" class="signin" data-act="login" aria-label="' + esc(t('auth.signIn')) + '">' + svg('user') + '<span aria-hidden="true">' + esc(t('auth.signIn')) + '</span></button>';
   }
 
-  var IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
-  function searchKey() {
-    return '<button type="button" class="kbd-search" data-act="find" aria-label="' + esc(t('search.label')) + ' (' + (IS_MAC ? '⌘K' : 'Ctrl+K') + ')">' + svg('search') +
-      '<kbd aria-hidden="true">' + (IS_MAC ? '⌘ K' : 'Ctrl K') + '</kbd></button>';
-  }
+  // Ctrl+K / Cmd+K (keyboard shortcut only) jumps to the search box on the home page.
   function focusSearch() {
     var q = document.getElementById('q');
     if (q) { q.focus(); q.select(); q.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     st.focusSearch = true;
     nav('#/');
   }
-  app.ACT.find = function () { focusSearch(); };
   function topbar(back, crumb) {
     return '<div class="topbar"><div class="navrow">' +
       (back ? '<a class="back-btn" href="' + esc(back) + '" aria-label="' + esc(t('nav.back')) + '">' + svg('back') + '</a>' : '') +
-      '<span class="crumb">' + (crumb || '') + '</span><span class="sp"></span>' + searchKey() + langToggle() + accountBtn() +
+      '<span class="crumb">' + (crumb || '') + '</span><span class="sp"></span>' + langToggle() + accountBtn() +
       '</div></div>';
   }
   app.topbar = topbar;
@@ -355,7 +350,7 @@
   VIEWS.home = function () {
     var intro = !st.loading && !st.loadError && !st.homeIntroDone;
     if (intro) st.homeIntroDone = true;
-    var h = '<header class="mast hero' + (intro ? ' intro' : '') + '"><div class="mast-in"><div class="brand">' + U.BRAND + '<span class="brand-name">GEP Guide</span><span class="sp"></span>' + searchKey() + langToggle() + accountBtn() + '</div>' +
+    var h = '<header class="mast hero' + (intro ? ' intro' : '') + '"><div class="mast-in"><div class="brand">' + U.BRAND + '<span class="brand-name">GEP Guide</span><span class="sp"></span>' + langToggle() + accountBtn() + '</div>' +
       '<p class="greet">' + esc(greeting()) + (me() && me().nama ? ', ' + esc(me().nama.split(' ')[0]) : '') + ' <span class="wave" aria-hidden="true">👋</span></p>' +
       '<h1>' + esc(tx('home.title')) + '</h1>' + heroStats() +
       '<form class="search" role="search" data-form="search"><label class="vh" for="q">' + esc(t('search.label')) + '</label>' + svg('search') +
