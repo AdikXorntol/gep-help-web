@@ -197,6 +197,7 @@ def run(browser):
     a.fill("#ed-tajuk-ms", "Hantar laporan ringkas")
     a.fill("#ed-ring-ms", "Hantar laporan pendek dari tapak.")
     a.fill("#ed-vid-ms", "https://youtu.be/M7lc1UVf-VE")
+    a.fill("#ed-dl-ms", "https://drive.google.com/open?id=1AbCdEfGhIjKlMnOpQ")
     a.click("[data-form=adm-tut] [data-act=ltab][data-l=en]")
     a.fill("#ed-tajuk-en", "Send a quick report")
     a.click("[data-form=adm-tut] [data-intent=save]")
@@ -204,6 +205,7 @@ def run(browser):
     a.wait_for_selector("[data-act=adm-step-edit].add-btn")
     tid = a.evaluate("location.hash.split('/')[3].split('?')[0]")
     check("Tutorial baharu disimpan sebagai draf", psql("select status || '|' || video_url_ms from public.tutorials where id = '%s'" % tid) == "draf|https://www.youtube.com/watch?v=M7lc1UVf-VE")
+    check("Pautan muat turun Google Drive disimpan", psql("select download_url_ms || '|' || download_url_en from public.tutorials where id = '%s'" % tid) == "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQ/view|")
     a.click("[data-act=adm-step-edit].add-btn")
     a.set_input_files(".sheet input[type=file]", img)
     a.wait_for_selector(".sheet .mk-stage img")
@@ -239,6 +241,7 @@ def run(browser):
     go(a, "#/t/" + tid)
     check("Gambar dari storan dipaparkan", until(a, "[...document.querySelectorAll('.steps img')].length === 1 && [...document.querySelectorAll('.steps img')].every(i => i.complete && i.naturalWidth > 0)", timeout=15000))
     check("Penanda bulatan dipaparkan", a.locator(".steps .mk-o").count() == 1)
+    check("Butang Muat turun video dari pangkalan data", a.get_attribute(".t-actions a.dl", "href") == "https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMnOpQ")
 
     # ---------------- staff account (chooses English at sign-up) ----------------
     sctx = context(browser, sw=True)

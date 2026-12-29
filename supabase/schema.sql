@@ -324,6 +324,8 @@ create table if not exists public.tutorials (
   summary_en   text not null default '' check (char_length(summary_en) <= 400),
   video_url_ms   text not null default '' check (video_url_ms = '' or video_url_ms ~ '^https://(www\.|m\.)?(youtube\.com|youtu\.be)/[A-Za-z0-9_?=&/.%-]{1,200}$'),
   video_url_en   text not null default '' check (video_url_en = '' or video_url_en ~ '^https://(www\.|m\.)?(youtube\.com|youtu\.be)/[A-Za-z0-9_?=&/.%-]{1,200}$'),
+  download_url_ms text not null default '' check (download_url_ms = '' or download_url_ms ~ '^https://drive\.google\.com/file/d/[A-Za-z0-9_-]{10,100}/view$'),
+  download_url_en text not null default '' check (download_url_en = '' or download_url_en ~ '^https://drive\.google\.com/file/d/[A-Za-z0-9_-]{10,100}/view$'),
   status         text not null default 'draf' check (status in ('draf', 'terbit')),
   audience        text not null default 'semua' check (audience in ('semua', 'staf')),
   sort_order        integer not null default 0,
@@ -343,6 +345,15 @@ alter table public.profiles alter column role set default 'staf';
 alter table public.tutorials add column if not exists audience text not null default 'semua';
 alter table public.tutorials drop constraint if exists tutorials_audience_check;
 alter table public.tutorials add constraint tutorials_audience_check check (audience in ('semua', 'staf'));
+-- Pautan Google Drive untuk muat turun fail video (Disember 2026).
+alter table public.tutorials add column if not exists download_url_ms text not null default '';
+alter table public.tutorials add column if not exists download_url_en text not null default '';
+alter table public.tutorials drop constraint if exists tutorials_download_url_ms_check;
+alter table public.tutorials add constraint tutorials_download_url_ms_check
+  check (download_url_ms = '' or download_url_ms ~ '^https://drive\.google\.com/file/d/[A-Za-z0-9_-]{10,100}/view$');
+alter table public.tutorials drop constraint if exists tutorials_download_url_en_check;
+alter table public.tutorials add constraint tutorials_download_url_en_check
+  check (download_url_en = '' or download_url_en ~ '^https://drive\.google\.com/file/d/[A-Za-z0-9_-]{10,100}/view$');
 
 create index if not exists tutorials_product_idx on public.tutorials (product_id, sort_order);
 
@@ -582,6 +593,7 @@ begin
       if new.title_ms is distinct from old.title_ms or new.title_en is distinct from old.title_en
          or new.summary_ms is distinct from old.summary_ms or new.summary_en is distinct from old.summary_en
          or new.video_url_ms is distinct from old.video_url_ms or new.video_url_en is distinct from old.video_url_en
+         or new.download_url_ms is distinct from old.download_url_ms or new.download_url_en is distinct from old.download_url_en
          or new.product_id is distinct from old.product_id or new.audience is distinct from old.audience then
         new.status := 'draf';
       end if;

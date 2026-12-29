@@ -105,6 +105,8 @@ Kalau website memaparkan *"Pangkalan data perlu dikemas kini"*, itu tandanya lan
 
 **Nama English (Disember 2026).** Jadual dan lajur kini bernama dalam bahasa Inggeris, contohnya `produk` → `products`, `langkah` → `steps`, `tetapan` → `settings`, `tajuk_ms` → `title_ms`. Bagi projek sedia ada, jalankan `schema.sql` terbaru sekali seperti di atas: ia menukar nama jadual dan lajur lama **tanpa membuang data**. Buat langkah ini sejurus selepas website baharu diterbitkan, kerana website baharu hanya kenal nama English. Fungsi, dasar RLS, nilai seperti `'staf'` / `'terbit'`, dan bucket gambar `langkah` tidak ditukar.
 
+**Pautan muat turun video (Disember 2026, versi 1.9.8).** Tutorial boleh ada pautan Google Drive supaya staf boleh muat turun fail video ke telefon. Jalankan `schema.sql` terbaru sekali untuk menambah lajur `download_url_ms` dan `download_url_en` (data sedia ada tidak terjejas). Sebelum itu, tutorial masih boleh disimpan, cuma pautan muat turun belum boleh diisi.
+
 ## Perkara penting
 
 - **Projek percuma berhenti selepas 7 hari tanpa aktiviti.** Aliran kerja *Keep Supabase awake* di GitHub menghantar satu permintaan kecil setiap 2 hari. Kalau projek tetap berhenti, buka Supabase → pilih projek → **Resume project** (data tidak hilang).
@@ -113,6 +115,7 @@ Kalau website memaparkan *"Pangkalan data perlu dikemas kini"*, itu tandanya lan
   - Staf yang masih log masuk boleh tukar kata laluan di **Akaun saya → Tukar kata laluan**.
   - Admin padam pengguna di Supabase → **Authentication → Users**, kemudian staf daftar semula (nota dan kegemaran mereka akan hilang).
   - Atau sambungkan SMTP percuma (contoh Brevo) di **Authentication → Emails → SMTP Settings**, supaya e-mel sampai kepada semua orang.
+- **Video untuk dimuat turun:** muat naik fail video ke Google Drive, tekan **Kongsi** → *Akses umum* → **Sesiapa yang ada pautan**, salin pautan dan tampal di medan *Pautan Google Drive untuk muat turun* dalam editor tutorial. Video kekal ditonton dari YouTube; fail Drive hanya untuk dimuat turun. Fail besar (lebih kira-kira 100 MB) memaparkan amaran imbasan virus Google dahulu; tekan *Muat turun juga*. Di iPhone, fail masuk ke app **Fail**.
 - **Had percuma Supabase:** 500 MB pangkalan data dan 1 GB storan. Gambar dikecilkan kepada kira-kira 100–200 KB, jadi 1 GB memuatkan beribu-ribu gambar. Video disimpan di YouTube, bukan di Supabase.
 - **Gambar langkah boleh dibuka melalui pautan terus**, walaupun *Wajib log masuk* dihidupkan (pautannya panjang dan rawak). Jangan muat naik screenshot yang mengandungi maklumat sulit.
 - Panel admin → Tetapan → **Cari gambar tidak digunakan** membersihkan storan bila perlu.

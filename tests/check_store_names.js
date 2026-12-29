@@ -75,6 +75,25 @@ const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name 
   const upd = calls[0].ops.find(o => o[0] === 'update')[1][0];
   check('saveTutorial sends English columns', calls[0].table === 'tutorials' && upd.product_id === 'p1' && upd.title_ms === 'Baru' && upd.audience === 'staf' && upd.sort_order === 3 && !Object.keys(upd).some(k => MALAY_COLS.test(k)), upd);
   check('saveTutorial returns Malay fields', saved.tajuk_ms === 'Baru' && saved.audiens === 'staf', saved);
+  // Video download links (Google Drive): sent when the database has the columns.
+  const DL = 'https://drive.google.com/file/d/abcdefghij12/view';
+  rows.tutorials[0].download_url_ms = ''; rows.tutorials[0].download_url_en = '';
+  await S.loadCatalog();
+  calls.length = 0;
+  await S.saveTutorial({ id: 't1', tajuk_ms: 'Baru', download_url_ms: DL, download_url_en: '' });
+  const upd2 = calls[0].ops.find(o => o[0] === 'update')[1][0];
+  check('saveTutorial sends download_url_ms/en', upd2.download_url_ms === DL && upd2.download_url_en === '', upd2);
+  // Older database (schema.sql not run again): empty links are left out, a link asks for the update.
+  delete rows.tutorials[0].download_url_ms; delete rows.tutorials[0].download_url_en;
+  await S.loadCatalog();
+  calls.length = 0;
+  await S.saveTutorial({ id: 't1', tajuk_ms: 'Baru', download_url_ms: '', download_url_en: '' });
+  const upd3 = calls[0].ops.find(o => o[0] === 'update')[1][0];
+  check('older database: empty download links are not sent', !('download_url_ms' in upd3) && !('download_url_en' in upd3) && upd3.title_ms === 'Baru', upd3);
+  calls.length = 0;
+  let dlErr = null;
+  await S.saveTutorial({ id: 't1', tajuk_ms: 'Baru', download_url_ms: DL }).catch(e => { dlErr = e.code; });
+  check('older database: a download link asks for a database update', dlErr === 'db-update' && calls.length === 0, dlErr);
   calls.length = 0;
   await S.saveLangkah({ tutorial_id: 't1', susunan: 2, teks_ms: 'x', gambar_path: 'a/b.jpg', gambar_lebar: 1, gambar_tinggi: 2, penanda: [] });
   const ins = calls[0].ops.find(o => o[0] === 'insert')[1][0];

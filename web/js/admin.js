@@ -6,7 +6,7 @@
   function S() { return app.S; }
 
   var adm = { filter: 'semua', inbox: null, inboxTab: 'soalan', users: null, orphans: null, ftab: 'ms', loadingInbox: false, loadingUsers: false };
-  var VERSION = '1.9.7';
+  var VERSION = '1.9.8';
 
   function langComplete(tu, lang) {
     if (!String(tu['tajuk_' + lang] || '').trim()) return false;
@@ -408,6 +408,8 @@
           '<div class="field"><label for="ed-ring-' + l + '">' + esc(t('admin.summary')) + ' (' + L + ')</label><textarea id="ed-ring-' + l + '" name="ringkasan_' + l + '" rows="3" maxlength="400">' + esc(tu ? tu['ringkasan_' + l] : '') + '</textarea></div>' +
           '<div class="field"><label for="ed-vid-' + l + '">' + esc(t('admin.videoLink')) + ' (' + L + ')</label><input id="ed-vid-' + l + '" name="video_url_' + l + '" type="url" inputmode="url" placeholder="https://youtu.be/..." value="' + esc(tu ? tu['video_url_' + l] : '') + '">' +
           '<small class="hint" id="ed-vid-' + l + '-hint">' + esc(l === 'ms' ? t('admin.videoHint') : t('admin.videoHintEn')) + '</small></div>' +
+          '<div class="field"><label for="ed-dl-' + l + '">' + esc(t('admin.downloadLink')) + ' (' + L + ')</label><input id="ed-dl-' + l + '" name="download_url_' + l + '" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/..." aria-describedby="ed-dl-' + l + '-hint" value="' + esc(tu ? tu['download_url_' + l] || '' : '') + '">' +
+          '<small class="hint" id="ed-dl-' + l + '-hint">' + esc(l === 'ms' ? t('admin.downloadHint') : t('admin.downloadHintEn')) + '</small></div>' +
           (l === 'en' ? '<div class="btn-row">' + trBtn('tajuk,ringkasan') + '</div><small class="hint">' + esc(t('admin.enOptional')) + '</small>' : '') + '</div>';
       }).join('') +
       '<p class="err" role="alert"></p>' +
@@ -465,10 +467,14 @@
       var v = f['video_url_' + l].value.trim();
       if (v && !U.ytId(v)) row.badVideo = l;
       row['video_url_' + l] = v ? U.ytNormalize(v) : '';
+      var d = f['download_url_' + l].value.trim();
+      if (d && !U.driveId(d)) row.badDl = row.badDl || l;
+      row['download_url_' + l] = d ? U.driveNormalize(d) : '';
     });
     if (!row.tajuk_ms) { err.textContent = t('admin.needTitleMs'); showPane(f, 'ed', 'ms'); f.tajuk_ms.focus(); return; }
     if (row.badVideo) { err.textContent = t('video.invalid'); showPane(f, 'ed', row.badVideo); f['video_url_' + row.badVideo].focus(); return; }
-    delete row.badVideo;
+    if (row.badDl) { err.textContent = t('video.driveInvalid'); showPane(f, 'ed', row.badDl); f['download_url_' + row.badDl].focus(); return; }
+    delete row.badVideo; delete row.badDl;
     if (!autoRow(f, ['tajuk', 'ringkasan'], function () { submitIntent = intent; saveTut(f); })) return;
     var id = f.dataset.id;
     if (id) row.id = id;
@@ -491,6 +497,8 @@
     });
   };
   app.onInput = function (e) {
+    var d = /^ed-dl-(ms|en)$/.exec(e.target.id || '');
+    if (d) return dlHint(e.target, d[1]);
     var m = /^ed-vid-(ms|en)$/.exec(e.target.id || '');
     if (!m) return;
     var hint = document.getElementById(e.target.id + '-hint');
@@ -500,6 +508,15 @@
     else if (U.ytId(v)) { hint.textContent = t('admin.videoOk', { id: U.ytId(v) }); hint.className = 'hint ok'; }
     else { hint.textContent = t('video.invalid'); hint.className = 'hint bad'; }
   };
+
+  function dlHint(input, l) {
+    var hint = document.getElementById(input.id + '-hint');
+    var v = input.value.trim();
+    if (!hint) return;
+    if (!v) { hint.textContent = l === 'ms' ? t('admin.downloadHint') : t('admin.downloadHintEn'); hint.className = 'hint'; }
+    else if (U.driveId(v)) { hint.textContent = t('admin.downloadOk'); hint.className = 'hint ok'; }
+    else { hint.textContent = t('video.driveInvalid'); hint.className = 'hint bad'; }
+  }
 
   app.ACT['adm-tut-del'] = function (el) {
     var tu = st.tut[el.dataset.id]; if (!tu) return;

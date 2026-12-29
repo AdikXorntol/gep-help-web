@@ -48,7 +48,7 @@
       opts = opts || {};
       db.tutorial.push({
         id: id, produk_id: prod, tajuk_ms: ms, tajuk_en: en, ringkasan_ms: sms, ringkasan_en: sen,
-        video_url_ms: opts.video || '', video_url_en: opts.videoEn || opts.video || '', status: status, audiens: opts.aud || 'semua', susunan: n,
+        video_url_ms: opts.video || '', video_url_en: opts.videoEn || opts.video || '', download_url_ms: '', download_url_en: '', status: status, audiens: opts.aud || 'semua', susunan: n,
         dicipta_oleh: opts.by || USERS.admin.id, diterbit_pada: status === 'terbit' ? (opts.pub || daysAgo(40)) : null,
         dicipta: daysAgo(60 - n), dikemas_kini: daysAgo(3)
       });
@@ -227,13 +227,15 @@
       });
     }
     function contentChanged(a, b) {
-      return ['tajuk_ms', 'tajuk_en', 'ringkasan_ms', 'ringkasan_en', 'video_url_ms', 'video_url_en', 'produk_id', 'audiens'].some(function (k) { return b[k] !== undefined && a[k] !== b[k]; });
+      return ['tajuk_ms', 'tajuk_en', 'ringkasan_ms', 'ringkasan_en', 'video_url_ms', 'video_url_en', 'download_url_ms', 'download_url_en', 'produk_id', 'audiens'].some(function (k) { return b[k] !== undefined && a[k] !== b[k]; });
     }
     var YT = /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\/[A-Za-z0-9_?=&/.%-]{1,200}$/;
+    var DRIVE = /^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]{10,100}\/view$/;
     S.saveTutorial = function (t) {
       if (!isEditor()) return fail('permission');
       if (!String(t.tajuk_ms || '').trim() || !find(db.produk, t.produk_id)) return fail('invalid');
       if ((t.video_url_ms && !YT.test(t.video_url_ms)) || (t.video_url_en && !YT.test(t.video_url_en))) return fail('invalid');
+      if ((t.download_url_ms && !DRIVE.test(t.download_url_ms)) || (t.download_url_en && !DRIVE.test(t.download_url_en))) return fail('invalid');
       var row = t.id ? find(db.tutorial, t.id) : null;
       if (t.id && !row) return fail('notfound');
       var wasPublished = row && row.status === 'terbit';
@@ -243,7 +245,7 @@
         db.tutorial.push(row);
       }
       if (t.audiens !== undefined && t.audiens !== 'semua' && t.audiens !== 'staf') return fail('invalid');
-      ['produk_id', 'tajuk_ms', 'tajuk_en', 'ringkasan_ms', 'ringkasan_en', 'video_url_ms', 'video_url_en', 'audiens', 'susunan'].forEach(function (k) { if (t[k] !== undefined) row[k] = t[k]; });
+      ['produk_id', 'tajuk_ms', 'tajuk_en', 'ringkasan_ms', 'ringkasan_en', 'video_url_ms', 'video_url_en', 'download_url_ms', 'download_url_en', 'audiens', 'susunan'].forEach(function (k) { if (t[k] !== undefined) row[k] = t[k]; });
       if (!row.audiens) row.audiens = 'semua';
       if (isAdmin()) {
         if (t.status) row.status = t.status;

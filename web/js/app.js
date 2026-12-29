@@ -66,6 +66,14 @@
     var mine = tu['video_url_' + I.lang], other = tu['video_url_' + (I.lang === 'ms' ? 'en' : 'ms')];
     return U.ytId(mine) ? mine : (U.ytId(other) ? other : '');
   }
+  // Direct download link of the video file on Google Drive, in the reader's language if there is one.
+  function downloadOf(tu) {
+    var mine = tu['download_url_' + I.lang], other = tu['download_url_' + (I.lang === 'ms' ? 'en' : 'ms')];
+    return U.driveDownload(mine) || U.driveDownload(other);
+  }
+  function dlLink(href, cls) {
+    return '<a class="' + cls + '" href="' + esc(href) + '" target="_blank" rel="noopener" data-dl="1">' + svg('download') + esc(t('video.download')) + '</a>';
+  }
   function watched(tid) { return st.mine.ditonton.indexOf(tid) >= 0; }
   function faved(tid) { return st.mine.kegemaran.indexOf(tid) >= 0; }
   function isNew(tu) { return tu.status === 'terbit' && U.isRecent(tu.diterbit_pada, 14); }
@@ -626,7 +634,7 @@
     if (!tu) return h + emptyBox(t('notfound.title'), t('notfound.body'), '<a class="btn" href="#/">' + esc(t('nav.home')) + '</a>', 'look') + '</main>';
     var steps = st.steps[tu.id] || [];
     var title = pick(tu, 'tajuk'), sum = pick(tu, 'ringkasan');
-    var vid = videoOf(tu);
+    var vid = videoOf(tu), dl = downloadOf(tu);
     U.local.set('gep_last', { tid: tu.id, step: 0 });
     // About half a minute a step, at least one minute.
     var mins = Math.max(1, Math.round(steps.length * 0.5 + (vid ? 1 : 0)));
@@ -649,6 +657,7 @@
     h += '<div class="t-actions">' +
       (vid ? '<button type="button" class="cta" data-act="video" data-tid="' + esc(tu.id) + '">' + svg('play') + esc(t('tutorial.watchVideo')) + '</button>' : '') +
       (steps.length ? '<a class="cta ' + (vid ? 'alt' : '') + '" href="#/t/' + esc(tu.id) + '/s/1">' + svg('steps') + esc(t('tutorial.stepMode')) + '</a>' : '') +
+      (dl ? dlLink(dl, 'dl') : '') +
       '<button type="button" class="fav" data-act="fav" data-tid="' + esc(tu.id) + '" aria-pressed="' + faved(tu.id) + '">' + svg(faved(tu.id) ? 'starOn' : 'star') + '<span>' + esc(t(faved(tu.id) ? 'fav.saved' : 'fav.save')) + '</span></button>' +
       '</div>';
 
@@ -1090,7 +1099,7 @@
   };
 
   /* ---------- video ---------- */
-  function openVideo(url, title) {
+  function openVideo(url, title, dl) {
     var id = U.ytId(url);
     if (!id) { toast(t('video.invalid'), 'err'); return; }
     openLayer({
@@ -1100,14 +1109,15 @@
           '<button type="button" class="icon-btn light" data-act="close" aria-label="' + esc(t('form.close')) + '">' + svg('x') + '</button></div>' +
           '<div class="vb-frame"><iframe src="https://www.youtube-nocookie.com/embed/' + esc(id) + '?rel=0&amp;playsinline=1&amp;autoplay=1" title="' + esc(title) + '" ' +
           'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>' +
-          '<a class="vb-ext" href="https://www.youtube.com/watch?v=' + esc(id) + '" target="_blank" rel="noopener">' + svg('external') + esc(t('video.openYoutube')) + '</a></div>';
+          '<div class="vb-links"><a class="vb-ext" href="https://www.youtube.com/watch?v=' + esc(id) + '" target="_blank" rel="noopener">' + svg('external') + esc(t('video.openYoutube')) + '</a>' +
+          (dl ? dlLink(dl, 'vb-ext') : '') + '</div></div>';
       }
     });
   }
   app.openVideo = openVideo;
   app.ACT.video = function (el) {
     var tu = st.tut[el.dataset.tid];
-    if (tu) openVideo(videoOf(tu), txt(tu, 'tajuk'));
+    if (tu) openVideo(videoOf(tu), txt(tu, 'tajuk'), downloadOf(tu));
   };
 
   /* ---------- welcome ---------- */

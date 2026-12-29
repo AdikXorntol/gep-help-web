@@ -73,6 +73,7 @@ check "faqs: question, answer, sort_order" "$(q "select question_ms||'|'||questi
 check "products: code, name, description, color" "$(q "select code||'|'||name_ms||'|'||description_ms||'|'||color from public.products where code='HR'")" "HR|Cara padam kehadiran|Langkah padam kehadiran|#123456"
 check "tutorials: title, summary, video, status, audience, product_id" "$(q "select title_ms||'|'||summary_ms||'|'||video_url_ms||'|'||status||'|'||audience||'|'||(product_id='c0000000-0000-4000-8000-000000000001') from public.tutorials where id='d0000000-0000-4000-8000-000000000001'")" "Padam kehadiran tersilap|Ringkasan|https://youtu.be/abc|terbit|staf|true"
 check "tutorials: published_at kept" "$(q "select published_at is not null from public.tutorials where id='d0000000-0000-4000-8000-000000000001'")" "t"
+check "tutorials: new download columns added, empty" "$(q "select download_url_ms||'|'||download_url_en||'|' from public.tutorials where id='d0000000-0000-4000-8000-000000000001'")" "||"
 check "steps: text, image, size, markers" "$(q "select text_ms||'|'||image_path||'|'||image_width||'x'||image_height||'|'||(markers->0->>'r') from public.steps where tutorial_id='d0000000-0000-4000-8000-000000000001'")" "Tekan butang Padam.|d0000000-0000-4000-8000-000000000001/abc.webp|1080x1920|12"
 check "notes: text" "$(q "select text from public.notes")" "Nota Kumar"
 check "questions: name, text, answer, answered_at" "$(q "select name||'|'||text||'|'||answer||'|'||(answered_at is not null) from public.questions")" "Kumar|Boleh offline?|Boleh.|true"

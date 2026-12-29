@@ -71,6 +71,7 @@
     wifiOff: '<path d="M3 3l18 18M8.5 16.5a5 5 0 017 0M5 12.5a10 10 0 015.2-2.7M14.5 9.9A10 10 0 0119 12.5M2 9a15 15 0 014.4-2.6M11 5.1A15 15 0 0122 9"/><circle cx="12" cy="20" r=".8" fill="currentColor"/>',
     shield: '<path d="M12 3c2.6 1.3 5.4 1.8 7.8 1.9v6.9c0 5-3.3 8.3-7.8 10.2-4.5-1.9-7.8-5.2-7.8-10.2V4.9C6.6 4.8 9.4 4.3 12 3z"/>',
     external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',
+    download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
     send: '<path d="M4 12l16-8-6 16-2.5-6.5z"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/>',
     whatsapp: '<path d="M5 19l1-3.6A8 8 0 1110 19.3z"/><path d="M9.2 8.6c.2 2.6 2.2 4.8 5 5.4l.9-1.2 1.8.9c-.2 1-1 1.7-2 1.6-3.7-.5-6.6-3.3-7-7-.1-1 .6-1.8 1.6-2l.9 1.8z" fill="currentColor" stroke="none"/>',
@@ -159,6 +160,34 @@
   U.ytNormalize = function (url) {
     var id = U.ytId(url);
     return id ? 'https://www.youtube.com/watch?v=' + id : '';
+  };
+
+  /* ---------- Google Drive (video files to download) ---------- */
+  // Accepts a file share link (drive.google.com/file/d/ID/view, /open?id=ID or /uc?id=ID).
+  // Folder links have no file ID and are rejected.
+  U.driveId = function (url) {
+    var s = String(url || '').trim();
+    if (!s) return '';
+    var m;
+    try {
+      if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+      var u = new URL(s);
+      if (u.hostname.toLowerCase() !== 'drive.google.com') return '';
+      var p = u.pathname.split('/');
+      if (p[1] === 'file' && p[2] === 'd') m = p[3];
+      else if (p[1] === 'file' && p[2] === 'u' && p[4] === 'd') m = p[5];
+      else if (u.pathname === '/open' || u.pathname === '/uc') m = u.searchParams.get('id');
+    } catch (e) { return ''; }
+    return /^[A-Za-z0-9_-]{10,100}$/.test(m || '') ? m : '';
+  };
+  U.driveNormalize = function (url) {
+    var id = U.driveId(url);
+    return id ? 'https://drive.google.com/file/d/' + id + '/view' : '';
+  };
+  // Direct download of the file (Google shows its own page first for very large files).
+  U.driveDownload = function (url) {
+    var id = U.driveId(url);
+    return id ? 'https://drive.google.com/uc?export=download&id=' + id : '';
   };
 
   /* ---------- dates ---------- */

@@ -169,6 +169,12 @@ begin
     hasil := hasil || array['Peranan editor tidak wujud lagi', case when r like 'ralat:%' and (select role from public.profiles where id = u_edit) = 'staf' then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_admin, format('insert into public.steps (tutorial_id, sort_order, text_ms, image_path) values (%L, 9, %L, %L)', t_draf, 'Gambar luar', 'https://contoh.test/x.png'));
     hasil := hasil || array['Pautan gambar luar ditolak', case when r like 'ralat:%' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_admin, format('update public.tutorials set download_url_ms = %L where id = %L', 'https://drive.google.com/file/d/1AbCdEfGhIjKlMn/view', t_pub));
+    hasil := hasil || array['Admin boleh simpan pautan muat turun Google Drive', case when r = 'ok:1' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_admin, format('update public.tutorials set download_url_en = %L where id = %L', 'https://contoh.test/video.mp4', t_pub));
+    hasil := hasil || array['Pautan muat turun bukan Google Drive ditolak', case when r like 'ralat:%' then 'LULUS' else 'GAGAL (' || r || ')' end];
+    r := pg_temp.sebagai(u_edit, format('update public.tutorials set download_url_ms = %L where id = %L', '', t_pub));
+    hasil := hasil || array['Intern tidak boleh ubah pautan muat turun', case when (select download_url_ms from public.tutorials where id = t_pub) <> '' then 'LULUS' else 'GAGAL (' || r || ')' end];
     r := pg_temp.sebagai(u_admin, format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'langkah', 'ujian/admin.jpg'));
     hasil := hasil || array['Admin boleh muat naik gambar', case when r = 'ok:1' then 'LULUS' else 'GAGAL (' || r || ')' end];
 

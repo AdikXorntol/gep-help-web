@@ -226,6 +226,7 @@
     S.loadCatalog = function () {
       return Promise.all([selectAll('produk'), selectAll('tutorial'), selectAll('langkah')]).then(function (r) {
         var cat = { produk: r[0], tutorial: r[1], langkah: r[2], at: Date.now() };
+        if (r[1].length) hasDownloadCols = 'download_url_ms' in r[1][0];
         U.local.set(cacheKey('cat'), cat);
         cat.offline = false;
         return cat;
@@ -284,7 +285,10 @@
     S.deleteFaq = function (id) { return del('soalan_lazim', id); };
 
     var PRODUK_COLS = ['kod', 'nama_ms', 'nama_en', 'keterangan_ms', 'keterangan_en', 'warna', 'susunan'];
-    var TUTORIAL_COLS = ['produk_id', 'tajuk_ms', 'tajuk_en', 'ringkasan_ms', 'ringkasan_en', 'video_url_ms', 'video_url_en', 'status', 'audiens', 'susunan'];
+    var TUTORIAL_COLS = ['produk_id', 'tajuk_ms', 'tajuk_en', 'ringkasan_ms', 'ringkasan_en', 'video_url_ms', 'video_url_en', 'download_url_ms', 'download_url_en', 'status', 'audiens', 'susunan'];
+    // Databases where schema.sql has not been run again yet have no download_url columns.
+    // Tutorials can still be saved there; only a download link needs the newer database.
+    var hasDownloadCols = null;
     var LANGKAH_COLS = ['tutorial_id', 'susunan', 'teks_ms', 'teks_en', 'gambar_path', 'gambar_lebar', 'gambar_tinggi', 'penanda'];
     function pickCols(obj, cols) {
       var o = {};
@@ -304,7 +308,14 @@
     }
 
     S.saveProduk = function (p) { return save('produk', PRODUK_COLS, p); };
-    S.saveTutorial = function (t) { return save('tutorial', TUTORIAL_COLS, t); };
+    S.saveTutorial = function (t) {
+      if (hasDownloadCols === false) {
+        if (t.download_url_ms || t.download_url_en) return Promise.reject(StoreError('db-update'));
+        t = Object.assign({}, t);
+        delete t.download_url_ms; delete t.download_url_en;
+      }
+      return save('tutorial', TUTORIAL_COLS, t);
+    };
     S.saveLangkah = function (l) { return save('langkah', LANGKAH_COLS, l); };
 
     function imagesOfTutorials(ids) {
