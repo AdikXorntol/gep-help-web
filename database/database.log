@@ -1,0 +1,132 @@
+schema.sql pass 1: OK
+schema.sql pass 2: OK
+psql:/home/runner/work/gep-help-web/gep-help-web/supabase/test-rls.sql:9: NOTICE:  schema "pg_temp" does not exist, skipping
+1 | Profil dicipta automatik semasa daftar | LULUS
+2 | Pengguna baharu menjadi staf | LULUS
+3 | Tetamu boleh lihat tutorial terbit | LULUS
+4 | Tetamu tidak nampak draf | LULUS
+5 | Tetamu boleh lihat langkah tutorial terbit | LULUS
+6 | Tetamu tidak nampak tutorial staf sahaja | LULUS
+7 | Tetamu tidak nampak langkah tutorial staf | LULUS
+8 | Tetamu tidak boleh tambah tutorial | LULUS
+9 | Tetamu tidak boleh baca profil | LULUS
+10 | Tetamu tidak boleh baca nota | LULUS
+11 | Pengguna log masuk nampak tutorial untuk semua | LULUS
+12 | Staf tidak boleh jadikan diri admin | LULUS
+13 | Staf boleh tanda tutorial dah faham | LULUS
+14 | Staf nampak tutorial staf sahaja | LULUS
+15 | Staf nampak langkah tutorial staf | LULUS
+16 | Staf tidak boleh edit tutorial | LULUS
+17 | Staf tidak nampak draf | LULUS
+18 | Staf tidak boleh padam produk | LULUS
+19 | Staf tidak boleh jadikan diri admin | LULUS
+20 | Staf boleh tukar bahasa sendiri | LULUS
+21 | Staf tidak boleh ubah profil orang lain | LULUS
+22 | Staf hanya nampak profil sendiri | LULUS
+23 | Staf boleh simpan nota sendiri | LULUS
+24 | Staf tidak boleh baca nota orang lain | LULUS
+25 | Staf tidak boleh tulis nota atas nama orang lain | LULUS
+26 | Staf boleh tanda kegemaran | LULUS
+27 | Staf boleh bertanya tetapi tidak boleh menjawab | LULUS
+28 | Nama penanya diisi automatik | LULUS
+29 | Staf boleh hantar cadangan (status kekal baru) | LULUS
+30 | Pengguna lain tidak nampak cadangan orang lain | LULUS
+31 | Staf boleh laporkan masalah | LULUS
+32 | Staf tidak boleh ubah tetapan | LULUS
+33 | Staf tidak boleh muat naik gambar | LULUS
+34 | Intern tidak boleh padam produk | LULUS
+35 | Intern tidak nampak draf | LULUS
+36 | Intern tidak boleh tambah tutorial | LULUS
+37 | Intern tidak boleh ubah tutorial | LULUS
+38 | Peranan editor tidak wujud lagi | LULUS
+39 | Pautan gambar luar ditolak | LULUS
+40 | Admin boleh simpan pautan muat turun Google Drive | LULUS
+41 | Pautan muat turun bukan Google Drive ditolak | LULUS
+42 | Intern tidak boleh ubah pautan muat turun | LULUS
+43 | Admin boleh muat naik gambar | LULUS
+44 | Tidak boleh mohon peranan editor | LULUS
+45 | Intern boleh mohon jadi admin (status kekal baru) | LULUS
+46 | Hanya satu permohonan menunggu pada satu masa | LULUS
+47 | Pemohon tidak boleh meluluskan permohonan sendiri | LULUS
+48 | Tidak boleh memohon atas nama orang lain | LULUS
+49 | Tidak boleh mohon peranan yang sudah dimiliki | LULUS
+50 | Pengguna tidak nampak permohonan orang lain | LULUS
+51 | Intern lain juga boleh mohon jadi admin | LULUS
+52 | Pemohon boleh batalkan permohonan yang menunggu | LULUS
+53 | Intern tidak boleh meluluskan permohonan | LULUS
+54 | Admin nampak semua permohonan | LULUS
+55 | Admin meluluskan: peranan pemohon dinaikkan | LULUS
+56 | Permohonan yang sudah diproses tidak boleh diubah | LULUS
+57 | Admin menolak: peranan kekal | LULUS
+58 | Kelulusan tidak menurunkan pengguna yang sudah lebih tinggi | LULUS
+59 | Admin boleh menerbitkan | LULUS
+60 | Admin boleh menjawab soalan | LULUS
+61 | Admin nampak semua cadangan | LULUS
+62 | Admin boleh tukar peranan pengguna | LULUS
+63 | Admin boleh ubah tetapan | LULUS
+64 | Admin boleh ubah teks laman utama | LULUS
+65 | Intern tidak boleh ubah teks laman utama | LULUS
+66 | Teks mesti objek JSON | LULUS
+67 | Tetamu nampak soalan lazim permulaan | LULUS
+68 | Admin boleh tambah soalan lazim | LULUS
+69 | Intern tidak boleh tambah soalan lazim | LULUS
+70 | Intern tidak boleh ubah soalan lazim | LULUS
+71 | Intern tidak boleh padam soalan lazim | LULUS
+72 | Admin boleh padam soalan lazim | LULUS
+73 | Bila log masuk diwajibkan, tetamu tidak nampak soalan lazim | LULUS
+74 | Bila log masuk diwajibkan, tetamu tidak nampak tutorial | LULUS
+75 | Bila log masuk diwajibkan, staf masih nampak tutorial | LULUS
+76 | Peranan pengawal tidak wujud lagi | LULUS
+77 | Bila log masuk diwajibkan, tetamu tetap tidak nampak tutorial staf | LULUS
+78 | Tetamu tidak boleh padam akaun | LULUS
+79 | Intern tidak boleh padam akaun orang lain | LULUS
+80 | Admin terakhir tidak boleh padam akaun sendiri | LULUS
+81 | Admin tidak boleh padam akaun admin lain | LULUS
+82 | Pengguna boleh padam akaun sendiri (data peribadi ikut dipadam) | LULUS
+83 | Admin boleh padam akaun intern | LULUS
+RLS: 83 / 83 LULUS
+schema.sql on the old project, pass 1: OK
+schema.sql on the old project, pass 2: OK
+LULUS  Bilangan baris soalan_lazim -> faqs
+LULUS  Jadual lama soalan_lazim sudah tiada
+LULUS  Bilangan baris cadangan -> suggestions
+LULUS  Jadual lama cadangan sudah tiada
+LULUS  Bilangan baris tutorial -> tutorials
+LULUS  Jadual lama tutorial sudah tiada
+LULUS  Bilangan baris langkah -> steps
+LULUS  Jadual lama langkah sudah tiada
+LULUS  Bilangan baris nota -> notes
+LULUS  Jadual lama nota sudah tiada
+LULUS  Bilangan baris ditonton -> completions
+LULUS  Jadual lama ditonton sudah tiada
+LULUS  Bilangan baris laporan -> reports
+LULUS  Jadual lama laporan sudah tiada
+LULUS  Bilangan baris kegemaran -> favourites
+LULUS  Jadual lama kegemaran sudah tiada
+LULUS  Bilangan baris tetapan -> settings
+LULUS  Jadual lama tetapan sudah tiada
+LULUS  Bilangan baris soalan -> questions
+LULUS  Jadual lama soalan sudah tiada
+LULUS  Bilangan baris produk -> products
+LULUS  Jadual lama produk sudah tiada
+LULUS  Bilangan baris permohonan_peranan -> role_requests
+LULUS  Jadual lama permohonan_peranan sudah tiada
+LULUS  Bilangan baris profiles -> profiles
+LULUS  profiles: email, name, role, language
+LULUS  settings: whatsapp, require_sign_in, texts
+LULUS  faqs: question, answer, sort_order
+LULUS  products: code, name, description, color
+LULUS  tutorials: title, summary, video, status, audience, product_id
+LULUS  tutorials: published_at kept
+LULUS  tutorials: new download columns added, empty
+LULUS  steps: text, image, size, markers
+LULUS  notes: text
+LULUS  questions: name, text, answer, answered_at
+LULUS  suggestions: title, details, product_id
+LULUS  reports: type, details
+LULUS  role_requests: from_role, role, reason, status
+LULUS  Trigger: permohonan diluluskan menaikkan peranan
+LULUS  Trigger: updated_at dikemas kini
+LULUS  Struktur sama dengan pemasangan baharu
+LULUS  Ujian RLS pada projek yang dimigrasi (83/83)
+Migrasi: SEMUA LULUS
